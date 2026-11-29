@@ -1,4 +1,4 @@
-Relatório do monitor (2026-11-29T09:34:33+00:00)
+Relatório do monitor (2026-11-29T11:57:56+00:00)
 
 Emissão: a previsão de 2026-11-29 saiu 7.8 h depois da meia-noite; nas últimas 7 origens, mediana 8.7 h e máximo 10.2 h.
 
