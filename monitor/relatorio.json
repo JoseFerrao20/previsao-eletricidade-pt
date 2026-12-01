@@ -1,17 +1,17 @@
 {
-  "gerado_em": "2026-11-30T17:31:55+00:00",
+  "gerado_em": "2026-12-01T16:24:20+00:00",
   "alvos": {
     "consumo": {
       "versao": "20261129T1249-0573709",
       "n_horas": 336,
-      "MAE_realizado": 115.84803149278898,
-      "MAE_naive_sazonal": 253.8867559523809,
+      "MAE_realizado": 113.80335067405251,
+      "MAE_naive_sazonal": 248.23035714285712,
       "MAE_referencia": 154.44751156460202,
-      "cobertura_80": 75.29761904761905,
+      "cobertura_80": 74.10714285714286,
       "psi": {
-        "populacao__temperature_2m": 0.125,
-        "populacao__cloud_cover": 0.394,
-        "populacao__shortwave_radiation": 0.034
+        "populacao__temperature_2m": 0.227,
+        "populacao__cloud_cover": 0.39,
+        "populacao__shortwave_radiation": 0.016
       },
       "avisos": [
         "meteorologia invulgar para a época: 'populacao__cloud_cover' (PSI 0.39)"
@@ -21,41 +21,43 @@
     "eolica": {
       "versao": "20261129T1250-0573709",
       "n_horas": 336,
-      "MAE_realizado": 349.90695401014125,
-      "MAE_naive_sazonal": 2038.748363095238,
+      "MAE_realizado": 327.0161937152628,
+      "MAE_naive_sazonal": 1681.1151785714285,
       "MAE_referencia": 316.9602475208053,
-      "cobertura_80": 74.40476190476191,
+      "cobertura_80": 75.29761904761905,
       "psi": {
-        "vento__wind_speed_100m": 0.452
+        "vento__wind_speed_100m": 0.58
       },
       "avisos": [
-        "meteorologia invulgar para a época: 'vento__wind_speed_100m' (PSI 0.45)"
+        "meteorologia invulgar para a época: 'vento__wind_speed_100m' (PSI 0.58)"
       ],
       "sinais": []
     },
     "solar": {
       "versao": "20261129T1250-0573709",
       "n_horas": 336,
-      "MAE_realizado": 91.47276006754134,
-      "MAE_naive_sazonal": 187.4248511904762,
+      "MAE_realizado": 94.96290533959439,
+      "MAE_naive_sazonal": 170.00535714285715,
       "MAE_referencia": 102.2884430589723,
-      "cobertura_80": 80.65476190476191,
+      "cobertura_80": 78.27380952380952,
       "psi": {
-        "sol__shortwave_radiation": 0.026,
-        "sol__cloud_cover": 0.228,
-        "sol__temperature_2m": 0.176
+        "sol__shortwave_radiation": 0.013,
+        "sol__cloud_cover": 0.265,
+        "sol__temperature_2m": 0.239
       },
-      "avisos": [],
+      "avisos": [
+        "meteorologia invulgar para a época: 'sol__cloud_cover' (PSI 0.27)"
+      ],
       "sinais": []
     }
   },
   "alerta": false,
   "retreinar": false,
   "emissao": {
-    "ultima_origem": "2026-11-30",
-    "atraso_ultima_h": 8.8,
+    "ultima_origem": "2026-12-01",
+    "atraso_ultima_h": 16.4,
     "atraso_mediano_h": 8.8,
-    "atraso_maximo_h": 10.2,
+    "atraso_maximo_h": 16.4,
     "origens": 7
   }
 }

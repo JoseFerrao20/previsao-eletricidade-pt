@@ -1,20 +1,21 @@
-Relatório do monitor (2026-11-30T17:31:55+00:00)
+Relatório do monitor (2026-12-01T16:24:20+00:00)
 
-Emissão: a previsão de 2026-11-30 saiu 8.8 h depois da meia-noite; nas últimas 7 origens, mediana 8.8 h e máximo 10.2 h.
+Emissão: a previsão de 2026-12-01 saiu 16.4 h depois da meia-noite; nas últimas 7 origens, mediana 8.8 h e máximo 16.4 h.
 
 ### ✅ consumo (modelo 20261129T1249-0573709)
-- MAE realizado (7 dias): 116 MW · naive sazonal: 254 MW · referência do backtest: 154 MW
-- cobertura realizada do intervalo a 80 %: 75 %
+- MAE realizado (7 dias): 114 MW · naive sazonal: 248 MW · referência do backtest: 154 MW
+- cobertura realizada do intervalo a 80 %: 74 %
 - sem sinais de degradação
 - aviso: meteorologia invulgar para a época: 'populacao__cloud_cover' (PSI 0.39)
 
 ### ✅ eolica (modelo 20261129T1250-0573709)
-- MAE realizado (7 dias): 350 MW · naive sazonal: 2039 MW · referência do backtest: 317 MW
-- cobertura realizada do intervalo a 80 %: 74 %
+- MAE realizado (7 dias): 327 MW · naive sazonal: 1681 MW · referência do backtest: 317 MW
+- cobertura realizada do intervalo a 80 %: 75 %
 - sem sinais de degradação
-- aviso: meteorologia invulgar para a época: 'vento__wind_speed_100m' (PSI 0.45)
+- aviso: meteorologia invulgar para a época: 'vento__wind_speed_100m' (PSI 0.58)
 
 ### ✅ solar (modelo 20261129T1250-0573709)
-- MAE realizado (7 dias): 91 MW · naive sazonal: 187 MW · referência do backtest: 102 MW
-- cobertura realizada do intervalo a 80 %: 81 %
+- MAE realizado (7 dias): 95 MW · naive sazonal: 170 MW · referência do backtest: 102 MW
+- cobertura realizada do intervalo a 80 %: 78 %
 - sem sinais de degradação
+- aviso: meteorologia invulgar para a época: 'sol__cloud_cover' (PSI 0.27)
