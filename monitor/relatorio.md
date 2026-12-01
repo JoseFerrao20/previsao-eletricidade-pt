@@ -1,4 +1,4 @@
-Relatório do monitor (2026-12-01T18:13:27+00:00)
+Relatório do monitor (2026-12-01T21:03:07+00:00)
 
 Emissão: a previsão de 2026-12-01 saiu 16.4 h depois da meia-noite; nas últimas 7 origens, mediana 8.8 h e máximo 16.4 h.
 
