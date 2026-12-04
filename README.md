@@ -112,22 +112,22 @@ domingos), por isso pode ter números mais recentes do que a análise que se lhe
 segue.
 
 <!-- RESULTADOS:INICIO -->
-Backtest semana a semana: 52 semanas de teste, de 2025-11-24 a 2026-11-22; horizontes D e D+1 agregados. MAPE e sMAPE do solar só nas horas com mais de 100 MW.
+Backtest semana a semana: 52 semanas de teste, de 2025-12-01 a 2026-11-29; horizontes D e D+1 agregados. MAPE e sMAPE do solar só nas horas com mais de 100 MW.
 
 | Alvo | Modelo | MAE (MW) | MAPE | sMAPE | Skill vs. naive sazonal |
 |------|--------|---------:|-----:|------:|------------------------:|
-| consumo | **LightGBM** | 185 | 2.9% | 2.9% | +47.3% |
-| consumo | Naive sazonal (7 dias) | 351 | 5.6% | 5.5% | +0.0% |
-| consumo | Média da semana anterior | 468 | 7.7% | 7.5% | -33.5% |
-| consumo | Persistência (D-1) | 557 | 9.1% | 9.0% | -58.9% |
-| eolica | **LightGBM** | 264 | 31.2% | 25.2% | +76.1% |
-| eolica | Naive sazonal (7 dias) | 1106 | 210.0% | 79.3% | +0.0% |
-| eolica | Média da semana anterior | 843 | 191.4% | 63.4% | +23.8% |
-| eolica | Persistência (D-1) | 914 | 181.5% | 67.6% | +17.4% |
-| solar | **LightGBM** | 112 | 18.7% | 17.7% | +48.6% |
-| solar | Naive sazonal (7 dias) | 218 | 45.8% | 36.7% | +0.0% |
-| solar | Média da semana anterior | 174 | 35.8% | 27.6% | +20.3% |
-| solar | Persistência (D-1) | 189 | 37.0% | 31.3% | +13.4% |
+| consumo | **LightGBM** | 183 | 2.9% | 2.9% | +47.4% |
+| consumo | Naive sazonal (7 dias) | 348 | 5.5% | 5.5% | +0.0% |
+| consumo | Média da semana anterior | 468 | 7.7% | 7.5% | -34.6% |
+| consumo | Persistência (D-1) | 559 | 9.1% | 9.1% | -60.7% |
+| eolica | **LightGBM** | 266 | 31.5% | 25.6% | +76.1% |
+| eolica | Naive sazonal (7 dias) | 1114 | 212.1% | 79.3% | +0.0% |
+| eolica | Média da semana anterior | 849 | 193.8% | 63.8% | +23.8% |
+| eolica | Persistência (D-1) | 916 | 182.1% | 67.8% | +17.8% |
+| solar | **LightGBM** | 113 | 19.0% | 17.9% | +48.1% |
+| solar | Naive sazonal (7 dias) | 218 | 45.7% | 36.9% | +0.0% |
+| solar | Média da semana anterior | 173 | 35.6% | 27.6% | +20.5% |
+| solar | Persistência (D-1) | 187 | 36.9% | 31.0% | +13.9% |
 <!-- RESULTADOS:FIM -->
 
 **Leitura** (backtest de 2026-11-09, já com as melhorias da secção seguinte:
@@ -165,16 +165,16 @@ MAE (MW) por segmento nas mesmas 52 semanas, horizontes D e D+1 agregados. *Melh
 
 | Segmento | | Previsões | LightGBM | Naive sazonal | Melhor simples | Skill vs. melhor |
 |---|---|---:|---:|---:|---:|---:|
-| Estação | inverno | 4 320 | 284 | 490 | 490 (naive) | +42% |
+| Estação | inverno | 4 296 | 285 | 487 | 487 (naive) | +42% |
 | Estação | primavera | 4 400 | 143 | 311 | 311 (naive) | +54% |
 | Estação | verão | 4 416 | 156 | 327 | 327 (naive) | +52% |
-| Estação | outono | 4 320 | 157 | 276 | 276 (naive) | +43% |
-| Tipo de dia | dia útil | 11 896 | 185 | 352 | 352 (naive) | +48% |
-| Tipo de dia | fim de semana | 4 796 | 178 | 297 | 297 (naive) | +40% |
-| Tipo de dia | feriado | 620 | 220 | 689 | 689 (naive) | +68% |
-| Tipo de dia | ponte | 144 | 267 | 554 | 333 (média sem.) | +20% |
-| Temperatura prevista | < 10 °C | 1 638 | 237 | 387 | 387 (naive) | +39% |
-| Temperatura prevista | 10–20 °C | 10 955 | 184 | 338 | 338 (naive) | +46% |
+| Estação | outono | 4 344 | 151 | 269 | 269 (naive) | +44% |
+| Tipo de dia | dia útil | 11 896 | 183 | 350 | 350 (naive) | +48% |
+| Tipo de dia | fim de semana | 4 796 | 177 | 295 | 295 (naive) | +40% |
+| Tipo de dia | feriado | 596 | 221 | 679 | 679 (naive) | +68% |
+| Tipo de dia | ponte | 168 | 243 | 498 | 315 (média sem.) | +23% |
+| Temperatura prevista | < 10 °C | 1 535 | 241 | 390 | 390 (naive) | +38% |
+| Temperatura prevista | 10–20 °C | 11 058 | 181 | 333 | 333 (naive) | +46% |
 | Temperatura prevista | 20–28 °C | 4 329 | 161 | 342 | 342 (naive) | +53% |
 | Temperatura prevista | ≥ 28 °C | 534 | 234 | 572 | 572 (naive) | +59% |
 
@@ -182,34 +182,34 @@ MAE (MW) por segmento nas mesmas 52 semanas, horizontes D e D+1 agregados. *Melh
 
 | Segmento | | Previsões | LightGBM | Naive sazonal | Melhor simples | Skill vs. melhor |
 |---|---|---:|---:|---:|---:|---:|
-| Estação | inverno | 4 320 | 345 | 1500 | 1092 (média sem.) | +68% |
+| Estação | inverno | 4 296 | 345 | 1494 | 1095 (média sem.) | +68% |
 | Estação | primavera | 4 400 | 274 | 1135 | 853 (média sem.) | +68% |
 | Estação | verão | 4 416 | 199 | 690 | 557 (média sem.) | +64% |
-| Estação | outono | 4 320 | 242 | 1109 | 876 (média sem.) | +72% |
-| Tipo de dia | dia útil | 11 896 | 257 | 1111 | 840 (média sem.) | +69% |
-| Tipo de dia | fim de semana | 4 796 | 288 | 1059 | 840 (média sem.) | +66% |
-| Tipo de dia | feriado | 620 | 228 | 1273 | 814 (persist.) | +72% |
-| Tipo de dia | ponte | 144 | 240 | 1539 | 1264 (média sem.) | +81% |
-| Vento previsto a 100 m | < 4 m/s | 8 402 | 192 | 931 | 723 (persist.) | +73% |
-| Vento previsto a 100 m | 4–8 m/s | 6 937 | 318 | 1100 | 778 (média sem.) | +59% |
-| Vento previsto a 100 m | 8–12 m/s | 1 656 | 382 | 1797 | 1467 (média sem.) | +74% |
-| Vento previsto a 100 m | ≥ 12 m/s | 461 | 358 | 1902 | 1270 (persist.) | +72% |
+| Estação | outono | 4 344 | 249 | 1150 | 899 (média sem.) | +72% |
+| Tipo de dia | dia útil | 11 896 | 261 | 1117 | 844 (média sem.) | +69% |
+| Tipo de dia | fim de semana | 4 796 | 285 | 1083 | 851 (média sem.) | +67% |
+| Tipo de dia | feriado | 596 | 224 | 1226 | 826 (média sem.) | +73% |
+| Tipo de dia | ponte | 168 | 227 | 1399 | 1244 (persist.) | +82% |
+| Vento previsto a 100 m | < 4 m/s | 8 475 | 195 | 958 | 725 (persist.) | +73% |
+| Vento previsto a 100 m | 4–8 m/s | 6 865 | 320 | 1099 | 779 (média sem.) | +59% |
+| Vento previsto a 100 m | 8–12 m/s | 1 655 | 385 | 1759 | 1450 (média sem.) | +73% |
+| Vento previsto a 100 m | ≥ 12 m/s | 461 | 359 | 1902 | 1270 (persist.) | +72% |
 
 **solar**
 
 | Segmento | | Previsões | LightGBM | Naive sazonal | Melhor simples | Skill vs. melhor |
 |---|---|---:|---:|---:|---:|---:|
-| Estação | inverno | 4 320 | 73 | 205 | 150 (média sem.) | +51% |
+| Estação | inverno | 4 296 | 73 | 204 | 150 (média sem.) | +51% |
 | Estação | primavera | 4 400 | 123 | 222 | 177 (média sem.) | +30% |
 | Estação | verão | 4 416 | 141 | 219 | 190 (média sem.) | +26% |
-| Estação | outono | 4 320 | 110 | 226 | 178 (média sem.) | +38% |
-| Tipo de dia | dia útil | 11 896 | 110 | 223 | 173 (média sem.) | +37% |
-| Tipo de dia | fim de semana | 4 796 | 118 | 207 | 177 (média sem.) | +33% |
-| Tipo de dia | feriado | 620 | 114 | 203 | 142 (média sem.) | +19% |
-| Tipo de dia | ponte | 144 | 92 | 272 | 196 (persist.) | +53% |
-| Nebulosidade prevista (horas de sol) | < 20 % | 2 270 | 242 | 402 | 346 (média sem.) | +30% |
-| Nebulosidade prevista (horas de sol) | 20–60 % | 2 323 | 241 | 405 | 338 (média sem.) | +29% |
-| Nebulosidade prevista (horas de sol) | ≥ 60 % | 3 268 | 230 | 523 | 393 (média sem.) | +42% |
+| Estação | outono | 4 344 | 115 | 226 | 175 (média sem.) | +34% |
+| Tipo de dia | dia útil | 11 896 | 111 | 223 | 173 (média sem.) | +36% |
+| Tipo de dia | fim de semana | 4 796 | 119 | 205 | 175 (média sem.) | +32% |
+| Tipo de dia | feriado | 596 | 113 | 194 | 143 (média sem.) | +21% |
+| Tipo de dia | ponte | 168 | 97 | 246 | 182 (persist.) | +47% |
+| Nebulosidade prevista (horas de sol) | < 20 % | 2 211 | 246 | 405 | 347 (persist.) | +29% |
+| Nebulosidade prevista (horas de sol) | 20–60 % | 2 316 | 241 | 403 | 339 (média sem.) | +29% |
+| Nebulosidade prevista (horas de sol) | ≥ 60 % | 3 331 | 232 | 518 | 386 (média sem.) | +40% |
 <!-- ANALISE:FIM -->
 
 **O que a primeira análise mostrou** (backtest de 2026-11-05, antes das experiências seguintes; a tabela acima já é a atual):
@@ -467,24 +467,24 @@ Intervalo de previsão a 80 % (quantis 10 % e 90 %) nas mesmas 52 semanas, menos
 
 | Alvo | Horizonte | Intervalo | Cobertura (nominal 80 %) | Abaixo / acima | Largura média (MW) | Pinball P10 / P90 (MW) |
 |---|---|---|---:|---:|---:|---:|
-| consumo | D | LightGBM (quantis, sem calibrar) | 64.4% | 15.7% / 19.9% | 439 | 45 / 48 |
-| consumo | D | Naive ± erros passados | 84.3% | 7.9% / 7.8% | 1321 | 97 / 98 |
-| consumo | D | **LightGBM calibrado** | 78.5% | 10.7% / 10.8% | 606 | 45 / 44 |
-| consumo | D+1 | LightGBM (quantis, sem calibrar) | 61.3% | 17.7% / 21.0% | 463 | 53 / 56 |
-| consumo | D+1 | Naive ± erros passados | 84.2% | 7.7% / 8.0% | 1316 | 97 / 98 |
-| consumo | D+1 | **LightGBM calibrado** | 78.1% | 11.0% / 10.9% | 683 | 51 / 50 |
-| eolica | D | LightGBM (quantis, sem calibrar) | 81.7% | 9.4% / 8.9% | 998 | 55 / 70 |
-| eolica | D | Naive ± erros passados | 85.0% | 7.7% / 7.3% | 4293 | 265 / 275 |
-| eolica | D | **LightGBM calibrado** | 76.7% | 11.2% / 12.1% | 889 | 55 / 70 |
-| eolica | D+1 | LightGBM (quantis, sem calibrar) | 78.6% | 11.2% / 10.3% | 1013 | 62 / 78 |
-| eolica | D+1 | Naive ± erros passados | 84.2% | 8.0% / 7.8% | 4232 | 269 / 277 |
-| eolica | D+1 | **LightGBM calibrado** | 77.0% | 10.8% / 12.2% | 967 | 62 / 78 |
-| solar | D | LightGBM (quantis, sem calibrar) | 54.9% | 6.3% / 38.8% | 339 | 28 / 27 |
-| solar | D | Naive ± erros passados | 78.8% | 10.5% / 10.7% | 787 | 87 / 82 |
-| solar | D | **LightGBM calibrado** | 80.4% | 8.0% / 11.6% | 369 | 28 / 26 |
-| solar | D+1 | LightGBM (quantis, sem calibrar) | 53.4% | 7.0% / 39.6% | 344 | 30 / 30 |
-| solar | D+1 | Naive ± erros passados | 78.9% | 10.6% / 10.5% | 783 | 87 / 81 |
-| solar | D+1 | **LightGBM calibrado** | 79.9% | 8.4% / 11.7% | 393 | 30 / 27 |
+| consumo | D | LightGBM (quantis, sem calibrar) | 64.6% | 15.3% / 20.0% | 431 | 44 / 47 |
+| consumo | D | Naive ± erros passados | 85.6% | 6.4% / 8.0% | 1341 | 92 / 97 |
+| consumo | D | **LightGBM calibrado** | 79.0% | 10.2% / 10.8% | 598 | 44 / 44 |
+| consumo | D+1 | LightGBM (quantis, sem calibrar) | 61.6% | 17.1% / 21.3% | 456 | 51 / 55 |
+| consumo | D+1 | Naive ± erros passados | 85.4% | 6.6% / 8.0% | 1330 | 92 / 97 |
+| consumo | D+1 | **LightGBM calibrado** | 78.6% | 10.5% / 10.9% | 677 | 50 / 50 |
+| eolica | D | LightGBM (quantis, sem calibrar) | 81.7% | 9.3% / 9.0% | 994 | 55 / 71 |
+| eolica | D | Naive ± erros passados | 84.2% | 8.4% / 7.4% | 4294 | 273 / 277 |
+| eolica | D | **LightGBM calibrado** | 76.8% | 11.0% / 12.2% | 889 | 55 / 71 |
+| eolica | D+1 | LightGBM (quantis, sem calibrar) | 78.8% | 11.0% / 10.3% | 1011 | 61 / 79 |
+| eolica | D+1 | Naive ± erros passados | 83.7% | 8.9% / 7.4% | 4253 | 273 / 279 |
+| eolica | D+1 | **LightGBM calibrado** | 77.3% | 10.5% / 12.2% | 970 | 62 / 79 |
+| solar | D | LightGBM (quantis, sem calibrar) | 55.7% | 6.2% / 38.1% | 340 | 28 / 27 |
+| solar | D | Naive ± erros passados | 79.1% | 10.4% / 10.4% | 794 | 87 / 82 |
+| solar | D | **LightGBM calibrado** | 80.7% | 7.9% / 11.4% | 373 | 29 / 26 |
+| solar | D+1 | LightGBM (quantis, sem calibrar) | 54.1% | 7.0% / 38.9% | 345 | 30 / 30 |
+| solar | D+1 | Naive ± erros passados | 79.1% | 10.3% / 10.5% | 793 | 87 / 82 |
+| solar | D+1 | **LightGBM calibrado** | 80.3% | 8.3% / 11.4% | 396 | 30 / 27 |
 <!-- INTERVALOS:FIM -->
 
 ## 5. MLOps
