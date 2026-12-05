@@ -1,13 +1,13 @@
 {
-  "gerado_em": "2026-12-05T08:09:54+00:00",
+  "gerado_em": "2026-12-05T09:54:50+00:00",
   "alvos": {
     "consumo": {
-      "versao": "20261204T0645-4652399",
+      "versao": "20261205T0829-4652399",
       "n_horas": 336,
-      "MAE_realizado": 187.8640326054206,
-      "MAE_naive_sazonal": 288.5931547619048,
+      "MAE_realizado": 186.6380871960903,
+      "MAE_naive_sazonal": 288.20773809523814,
       "MAE_referencia": 133.99683022692685,
-      "cobertura_80": 73.51190476190477,
+      "cobertura_80": 74.40476190476191,
       "psi": {
         "populacao__temperature_2m": 0.955,
         "populacao__cloud_cover": 0.274,
@@ -18,14 +18,14 @@
         "meteorologia invulgar para a época: 'populacao__cloud_cover' (PSI 0.27)"
       ],
       "sinais": [
-        "degradação: MAE 188 MW = 1.40× a referência (134)"
+        "degradação: MAE 187 MW = 1.39× a referência (134)"
       ]
     },
     "eolica": {
-      "versao": "20261204T0646-4652399",
+      "versao": "20261205T0829-4652399",
       "n_horas": 336,
-      "MAE_realizado": 160.8346998626601,
-      "MAE_naive_sazonal": 1475.5229166666668,
+      "MAE_realizado": 160.65804805667207,
+      "MAE_naive_sazonal": 1475.5645833333335,
       "MAE_referencia": 358.06298096682104,
       "cobertura_80": 88.39285714285714,
       "psi": {
@@ -37,12 +37,12 @@
       "sinais": []
     },
     "solar": {
-      "versao": "20261204T0646-4652399",
+      "versao": "20261205T0830-4652399",
       "n_horas": 336,
-      "MAE_realizado": 148.846723442341,
-      "MAE_naive_sazonal": 181.1775297619048,
+      "MAE_realizado": 147.64423695509345,
+      "MAE_naive_sazonal": 178.9011904761905,
       "MAE_referencia": 91.45861215208701,
-      "cobertura_80": 72.61904761904762,
+      "cobertura_80": 73.80952380952381,
       "psi": {
         "sol__shortwave_radiation": 0.001,
         "sol__cloud_cover": 0.329,
@@ -53,7 +53,7 @@
         "meteorologia invulgar para a época: 'sol__temperature_2m' (PSI 0.98)"
       ],
       "sinais": [
-        "degradação: MAE 149 MW = 1.63× a referência (91)"
+        "degradação: MAE 148 MW = 1.61× a referência (91)"
       ]
     }
   },
