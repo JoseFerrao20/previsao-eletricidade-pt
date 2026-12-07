@@ -1,11 +1,11 @@
 {
-  "gerado_em": "2026-12-07T08:41:12+00:00",
+  "gerado_em": "2026-12-07T10:39:08+00:00",
   "alvos": {
     "consumo": {
-      "versao": "20261206T1503-4652399",
+      "versao": "20261207T0903-4652399",
       "n_horas": 336,
-      "MAE_realizado": 211.16924910229963,
-      "MAE_naive_sazonal": 353.90788690476194,
+      "MAE_realizado": 210.79023124515675,
+      "MAE_naive_sazonal": 354.00595238095246,
       "MAE_referencia": 133.99683022692685,
       "cobertura_80": 62.202380952380956,
       "psi": {
@@ -18,14 +18,14 @@
         "meteorologia invulgar para a época: 'populacao__cloud_cover' (PSI 0.33)"
       ],
       "sinais": [
-        "degradação: MAE 211 MW = 1.58× a referência (134)"
+        "degradação: MAE 211 MW = 1.57× a referência (134)"
       ]
     },
     "eolica": {
-      "versao": "20261206T1503-4652399",
+      "versao": "20261207T0904-4652399",
       "n_horas": 336,
-      "MAE_realizado": 191.7217725386893,
-      "MAE_naive_sazonal": 1175.3221726190477,
+      "MAE_realizado": 190.49811182440357,
+      "MAE_naive_sazonal": 1174.0889880952382,
       "MAE_referencia": 358.06298096682104,
       "cobertura_80": 80.95238095238095,
       "psi": {
@@ -37,12 +37,12 @@
       "sinais": []
     },
     "solar": {
-      "versao": "20261206T1504-4652399",
+      "versao": "20261207T0904-4652399",
       "n_horas": 336,
-      "MAE_realizado": 143.70845415263375,
-      "MAE_naive_sazonal": 177.7590773809524,
+      "MAE_realizado": 144.34731533887583,
+      "MAE_naive_sazonal": 179.02142857142857,
       "MAE_referencia": 91.45861215208701,
-      "cobertura_80": 68.15476190476191,
+      "cobertura_80": 68.45238095238095,
       "psi": {
         "sol__shortwave_radiation": 0.001,
         "sol__cloud_cover": 0.259,
@@ -53,7 +53,7 @@
         "meteorologia invulgar para a época: 'sol__temperature_2m' (PSI 0.63)"
       ],
       "sinais": [
-        "degradação: MAE 144 MW = 1.57× a referência (91)"
+        "degradação: MAE 144 MW = 1.58× a referência (91)"
       ]
     }
   },
