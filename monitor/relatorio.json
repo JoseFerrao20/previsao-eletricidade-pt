@@ -1,11 +1,11 @@
 {
-  "gerado_em": "2026-12-07T10:39:08+00:00",
+  "gerado_em": "2026-12-07T13:20:20+00:00",
   "alvos": {
     "consumo": {
-      "versao": "20261207T0903-4652399",
+      "versao": "20261207T1059-4652399",
       "n_horas": 336,
-      "MAE_realizado": 210.79023124515675,
-      "MAE_naive_sazonal": 354.00595238095246,
+      "MAE_realizado": 210.6247550546806,
+      "MAE_naive_sazonal": 353.89077380952386,
       "MAE_referencia": 133.99683022692685,
       "cobertura_80": 62.202380952380956,
       "psi": {
@@ -22,7 +22,7 @@
       ]
     },
     "eolica": {
-      "versao": "20261207T0904-4652399",
+      "versao": "20261207T1100-4652399",
       "n_horas": 336,
       "MAE_realizado": 190.49811182440357,
       "MAE_naive_sazonal": 1174.0889880952382,
@@ -37,10 +37,10 @@
       "sinais": []
     },
     "solar": {
-      "versao": "20261207T0904-4652399",
+      "versao": "20261207T1100-4652399",
       "n_horas": 336,
-      "MAE_realizado": 144.34731533887583,
-      "MAE_naive_sazonal": 179.02142857142857,
+      "MAE_realizado": 144.55654152935202,
+      "MAE_naive_sazonal": 179.2528273809524,
       "MAE_referencia": 91.45861215208701,
       "cobertura_80": 68.45238095238095,
       "psi": {
@@ -53,7 +53,7 @@
         "meteorologia invulgar para a época: 'sol__temperature_2m' (PSI 0.63)"
       ],
       "sinais": [
-        "degradação: MAE 144 MW = 1.58× a referência (91)"
+        "degradação: MAE 145 MW = 1.58× a referência (91)"
       ]
     }
   },
