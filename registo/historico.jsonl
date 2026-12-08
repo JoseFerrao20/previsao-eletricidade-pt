@@ -292,3 +292,6 @@
 {"em": "2026-12-08T12:50:25+00:00", "alvo": "consumo", "versao": "20261208T1250-6958eba", "decisao": "promovido", "motivo": "MAE backtest 144 MW vs naive sazonal 286 MW"}
 {"em": "2026-12-08T12:50:45+00:00", "alvo": "eolica", "versao": "20261208T1250-6958eba", "decisao": "promovido", "motivo": "MAE backtest 321 MW vs naive sazonal 1555 MW"}
 {"em": "2026-12-08T12:51:17+00:00", "alvo": "solar", "versao": "20261208T1251-6958eba", "decisao": "promovido", "motivo": "MAE backtest 83 MW vs naive sazonal 214 MW"}
+{"em": "2026-12-08T14:39:50+00:00", "alvo": "consumo", "versao": "20261208T1439-6958eba", "decisao": "promovido", "motivo": "MAE backtest 144 MW vs naive sazonal 286 MW"}
+{"em": "2026-12-08T14:40:06+00:00", "alvo": "eolica", "versao": "20261208T1440-6958eba", "decisao": "promovido", "motivo": "MAE backtest 321 MW vs naive sazonal 1555 MW"}
+{"em": "2026-12-08T14:40:32+00:00", "alvo": "solar", "versao": "20261208T1440-6958eba", "decisao": "promovido", "motivo": "MAE backtest 83 MW vs naive sazonal 214 MW"}
