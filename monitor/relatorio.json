@@ -1,69 +1,69 @@
 {
-  "gerado_em": "2026-12-07T17:37:39+00:00",
+  "gerado_em": "2026-12-08T11:04:37+00:00",
   "alvos": {
     "consumo": {
-      "versao": "20261207T1332-4652399",
+      "versao": "20261207T1758-4652399",
       "n_horas": 336,
-      "MAE_realizado": 210.6247550546806,
-      "MAE_naive_sazonal": 353.89077380952386,
+      "MAE_realizado": 250.64548460643726,
+      "MAE_naive_sazonal": 383.9709821428573,
       "MAE_referencia": 133.99683022692685,
-      "cobertura_80": 62.202380952380956,
+      "cobertura_80": 55.35714285714286,
       "psi": {
-        "populacao__temperature_2m": 0.928,
-        "populacao__cloud_cover": 0.331,
-        "populacao__shortwave_radiation": 0.002
+        "populacao__temperature_2m": 0.543,
+        "populacao__cloud_cover": 0.501,
+        "populacao__shortwave_radiation": 0.009
       },
       "avisos": [
-        "meteorologia invulgar para a época: 'populacao__temperature_2m' (PSI 0.93)",
-        "meteorologia invulgar para a época: 'populacao__cloud_cover' (PSI 0.33)"
+        "meteorologia invulgar para a época: 'populacao__temperature_2m' (PSI 0.54)",
+        "meteorologia invulgar para a época: 'populacao__cloud_cover' (PSI 0.50)"
       ],
       "sinais": [
-        "degradação: MAE 211 MW = 1.57× a referência (134)"
+        "degradação: MAE 251 MW = 1.87× a referência (134)"
       ]
     },
     "eolica": {
-      "versao": "20261207T1332-4652399",
+      "versao": "20261207T1758-4652399",
       "n_horas": 336,
-      "MAE_realizado": 190.49811182440357,
-      "MAE_naive_sazonal": 1174.0889880952382,
+      "MAE_realizado": 183.1826750567114,
+      "MAE_naive_sazonal": 1314.463095238095,
       "MAE_referencia": 358.06298096682104,
-      "cobertura_80": 80.95238095238095,
+      "cobertura_80": 85.11904761904762,
       "psi": {
-        "vento__wind_speed_100m": 1.092
+        "vento__wind_speed_100m": 1.415
       },
       "avisos": [
-        "meteorologia invulgar para a época: 'vento__wind_speed_100m' (PSI 1.09)"
+        "meteorologia invulgar para a época: 'vento__wind_speed_100m' (PSI 1.42)"
       ],
       "sinais": []
     },
     "solar": {
-      "versao": "20261207T1333-4652399",
+      "versao": "20261207T1759-4652399",
       "n_horas": 336,
-      "MAE_realizado": 144.55654152935202,
-      "MAE_naive_sazonal": 179.2528273809524,
+      "MAE_realizado": 139.90186079410879,
+      "MAE_naive_sazonal": 195.3529761904762,
       "MAE_referencia": 91.45861215208701,
-      "cobertura_80": 68.45238095238095,
+      "cobertura_80": 65.77380952380952,
       "psi": {
         "sol__shortwave_radiation": 0.001,
-        "sol__cloud_cover": 0.259,
-        "sol__temperature_2m": 0.627
+        "sol__cloud_cover": 0.377,
+        "sol__temperature_2m": 0.544
       },
       "avisos": [
-        "meteorologia invulgar para a época: 'sol__cloud_cover' (PSI 0.26)",
-        "meteorologia invulgar para a época: 'sol__temperature_2m' (PSI 0.63)"
+        "meteorologia invulgar para a época: 'sol__cloud_cover' (PSI 0.38)",
+        "meteorologia invulgar para a época: 'sol__temperature_2m' (PSI 0.54)"
       ],
       "sinais": [
-        "degradação: MAE 145 MW = 1.58× a referência (91)"
+        "degradação: MAE 140 MW = 1.53× a referência (91)"
       ]
     }
   },
   "alerta": true,
   "retreinar": true,
   "emissao": {
-    "ultima_origem": "2026-12-07",
-    "atraso_ultima_h": 8.7,
+    "ultima_origem": "2026-12-08",
+    "atraso_ultima_h": 11.1,
     "atraso_mediano_h": 7.9,
-    "atraso_maximo_h": 16.4,
+    "atraso_maximo_h": 11.1,
     "origens": 7
   }
 }
