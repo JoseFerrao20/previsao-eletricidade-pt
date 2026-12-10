@@ -1,11 +1,11 @@
 {
-  "gerado_em": "2026-12-10T16:05:30+00:00",
+  "gerado_em": "2026-12-10T18:08:26+00:00",
   "alvos": {
     "consumo": {
-      "versao": "20261210T1503-6958eba",
+      "versao": "20261210T1625-6958eba",
       "n_horas": 336,
-      "MAE_realizado": 235.0784714392759,
-      "MAE_naive_sazonal": 340.6718750000001,
+      "MAE_realizado": 234.82579286784735,
+      "MAE_naive_sazonal": 340.42321428571444,
       "MAE_referencia": 144.43440575966983,
       "cobertura_80": 47.023809523809526,
       "psi": {
@@ -22,10 +22,10 @@
       ]
     },
     "eolica": {
-      "versao": "20261210T1503-6958eba",
+      "versao": "20261210T1625-6958eba",
       "n_horas": 336,
-      "MAE_realizado": 176.73868181997275,
-      "MAE_naive_sazonal": 735.3566964285715,
+      "MAE_realizado": 176.67915801044896,
+      "MAE_naive_sazonal": 735.5043154761904,
       "MAE_referencia": 321.48486448774565,
       "cobertura_80": 91.36904761904762,
       "psi": {
@@ -37,12 +37,12 @@
       "sinais": []
     },
     "solar": {
-      "versao": "20261210T1504-6958eba",
+      "versao": "20261210T1625-6958eba",
       "n_horas": 336,
-      "MAE_realizado": 102.39569415568023,
-      "MAE_naive_sazonal": 199.9331845238095,
+      "MAE_realizado": 102.58468225091833,
+      "MAE_naive_sazonal": 200.07931547619046,
       "MAE_referencia": 83.16476319144763,
-      "cobertura_80": 64.28571428571429,
+      "cobertura_80": 63.988095238095234,
       "psi": {
         "sol__shortwave_radiation": 0.004,
         "sol__cloud_cover": 0.426,
