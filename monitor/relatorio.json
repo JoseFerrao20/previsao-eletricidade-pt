@@ -1,8 +1,8 @@
 {
-  "gerado_em": "2026-12-11T17:16:13+00:00",
+  "gerado_em": "2026-12-11T19:28:24+00:00",
   "alvos": {
     "consumo": {
-      "versao": "20261211T1552-6958eba",
+      "versao": "20261211T1737-6958eba",
       "n_horas": 336,
       "MAE_realizado": 219.99593759035966,
       "MAE_naive_sazonal": 373.739136904762,
@@ -22,7 +22,7 @@
       ]
     },
     "eolica": {
-      "versao": "20261211T1552-6958eba",
+      "versao": "20261211T1737-6958eba",
       "n_horas": 336,
       "MAE_realizado": 197.566399674399,
       "MAE_naive_sazonal": 786.7852678571428,
@@ -37,7 +37,7 @@
       "sinais": []
     },
     "solar": {
-      "versao": "20261211T1553-6958eba",
+      "versao": "20261211T1738-6958eba",
       "n_horas": 336,
       "MAE_realizado": 65.2622469508367,
       "MAE_naive_sazonal": 194.6620535714286,
