@@ -1,25 +1,25 @@
-Relatório do monitor (2026-12-11T22:27:45+00:00)
+Relatório do monitor (2026-12-12T14:58:07+00:00)
 
-Emissão: a previsão de 2026-12-11 saiu 15.5 h depois da meia-noite; nas últimas 7 origens, mediana 11.1 h e máximo 15.5 h.
+Emissão: a previsão de 2026-12-12 saiu 15.0 h depois da meia-noite; nas últimas 7 origens, mediana 11.8 h e máximo 15.5 h.
 
-### ⚠️ consumo (modelo 20261211T1951-6958eba)
-- MAE realizado (7 dias): 220 MW · naive sazonal: 374 MW · referência do backtest: 144 MW
-- cobertura realizada do intervalo a 80 %: 45 %
-- degradação: MAE 220 MW = 1.52× a referência (144)
-- aviso: meteorologia invulgar para a época: 'populacao__temperature_2m' (PSI 0.48)
-- aviso: meteorologia invulgar para a época: 'populacao__cloud_cover' (PSI 1.07)
+### ⚠️ consumo (modelo 20261211T2242-6958eba)
+- MAE realizado (7 dias): 233 MW · naive sazonal: 392 MW · referência do backtest: 144 MW
+- cobertura realizada do intervalo a 80 %: 43 %
+- degradação: MAE 233 MW = 1.61× a referência (144)
+- aviso: meteorologia invulgar para a época: 'populacao__temperature_2m' (PSI 0.68)
+- aviso: meteorologia invulgar para a época: 'populacao__cloud_cover' (PSI 1.71)
 
-### ✅ eolica (modelo 20261211T1951-6958eba)
-- MAE realizado (7 dias): 198 MW · naive sazonal: 787 MW · referência do backtest: 321 MW
-- cobertura realizada do intervalo a 80 %: 88 %
+### ✅ eolica (modelo 20261211T2243-6958eba)
+- MAE realizado (7 dias): 264 MW · naive sazonal: 877 MW · referência do backtest: 321 MW
+- cobertura realizada do intervalo a 80 %: 80 %
 - sem sinais de degradação
-- aviso: meteorologia invulgar para a época: 'vento__wind_speed_100m' (PSI 2.62)
+- aviso: meteorologia invulgar para a época: 'vento__wind_speed_100m' (PSI 2.63)
 
-### ✅ solar (modelo 20261211T1952-6958eba)
-- MAE realizado (7 dias): 65 MW · naive sazonal: 195 MW · referência do backtest: 83 MW
-- cobertura realizada do intervalo a 80 %: 68 %
+### ✅ solar (modelo 20261211T2243-6958eba)
+- MAE realizado (7 dias): 61 MW · naive sazonal: 176 MW · referência do backtest: 83 MW
+- cobertura realizada do intervalo a 80 %: 71 %
 - sem sinais de degradação
-- aviso: meteorologia invulgar para a época: 'sol__cloud_cover' (PSI 0.70)
-- aviso: meteorologia invulgar para a época: 'sol__temperature_2m' (PSI 0.39)
+- aviso: meteorologia invulgar para a época: 'sol__cloud_cover' (PSI 1.82)
+- aviso: meteorologia invulgar para a época: 'sol__temperature_2m' (PSI 0.51)
 
 O retreino foi pedido automaticamente.
