@@ -2,7 +2,7 @@
 
 registo/
   campeoes.json                 {"consumo": "20261104T0300-ab12cd3", ...}
-  historico.jsonl               uma linha por decisão (promovido / rejeitado)
+  historico.jsonl               uma linha por decisão (promovido / rejeitado / mantido)
   <alvo>/<versao>/modelo.joblib
   <alvo>/<versao>/meta.json     dados de treino, parâmetros, métricas, commit, seed,
                                 perfil das features (para o drift)
@@ -112,6 +112,26 @@ def registar_decisao(alvo: str, versao: str, decisao: str, motivo: str, raiz: Pa
     }
     with (raiz / "historico.jsonl").open("a", encoding="utf-8") as f:
         f.write(json.dumps(linha, ensure_ascii=False) + "\n")
+
+
+def meta_campeao(alvo: str, raiz: Path | None = None) -> dict | None:
+    """``meta.json`` do campeão atual (sem carregar o modelo), ou None se não houver."""
+    raiz = raiz or config.REGISTO
+    versao = campeoes(raiz).get(alvo)
+    f = raiz / alvo / versao / "meta.json" if versao else None
+    return json.loads(f.read_text(encoding="utf-8")) if f and f.exists() else None
+
+
+def ultimo_treino(alvo: str, raiz: Path | None = None) -> datetime | None:
+    """Momento da última decisão de treino do alvo (promovido, rejeitado ou mantido)."""
+    f = (raiz or config.REGISTO) / "historico.jsonl"
+    if not f.exists():
+        return None
+    ultimo = None
+    for linha in f.read_text(encoding="utf-8").splitlines():
+        if linha.strip() and (d := json.loads(linha)).get("alvo") == alvo:
+            ultimo = d["em"]
+    return datetime.fromisoformat(ultimo) if ultimo else None
 
 
 def carregar(alvo: str, versao: str | None = None, raiz: Path | None = None) -> tuple[ModeloLGBM, dict]:

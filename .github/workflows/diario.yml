@@ -98,11 +98,20 @@ jobs:
               --body-file estado/monitor/relatorio.md
           fi
 
+      # O monitor só pede retreino se o último treino do alvo em alerta tiver pelo
+      # menos 3 dias; aqui evita-se ainda um segundo pedido com um já em fila.
       - name: Pedir retreino
-        if: steps.monitor.outputs.alerta == 'true'
+        if: steps.monitor.outputs.retreinar == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run retreino.yml -f motivo="alerta do monitor"
+        run: |
+          pendentes=$(gh run list --workflow retreino.yml --limit 20 --json status \
+            --jq '[.[] | select(.status != "completed")] | length')
+          if [ "$pendentes" -gt 0 ]; then
+            echo "Já há um retreino em fila ou a correr; não peço outro."
+          else
+            gh workflow run retreino.yml -f motivo="alerta do monitor"
+          fi
 
       - name: Painel
         run: uv run eletricidade painel

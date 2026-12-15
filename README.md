@@ -492,14 +492,17 @@ Intervalo de previsão a 80 % (quantis 10 % e 90 %) nas mesmas 52 semanas, menos
 | Workflow | Quando | O que faz |
 |----------|--------|-----------|
 | `ci` | cada *push* / PR | `ruff` + `pytest` no ambiente do `uv.lock`. |
-| `diario` | 4 tentativas por noite: 00:23, 01:47, 03:13, 05:41 UTC | Ingestão incremental (REN + Open-Meteo), previsão a 48 h com o campeão, monitor, painel no GitHub Pages. Se o monitor der alerta, abre/atualiza uma *issue* `alerta-modelo` e dispara o `retreino`. |
+| `diario` | 4 tentativas por noite: 00:23, 01:47, 03:13, 05:41 UTC | Ingestão incremental (REN + Open-Meteo), previsão a 48 h com o campeão, monitor, painel no GitHub Pages. Se o monitor der alerta, abre/atualiza uma *issue* `alerta-modelo` e dispara o `retreino` (só se o último treino do alvo tiver pelo menos 3 dias e não houver outro retreino em fila). |
 | `retreino` | domingos + a pedido do monitor | Backtest de 52 semanas (atualiza as tabelas de resultados e de análise deste README), treina candidatos e aplica a regra de promoção. |
 
 **Registo de modelos** (`src/eletricidade/registo.py`): cada versão guarda o
 modelo e um `meta.json` com o período de treino, hiperparâmetros, *seed*,
 *commit*, versões das bibliotecas, métricas do backtest e o perfil (decis) das
 features usado no cálculo do drift. `campeoes.json` aponta para a versão em
-produção e `historico.jsonl` regista cada decisão.
+produção e `historico.jsonl` regista cada decisão. Se o campeão já foi treinado
+com os mesmos dados, o mesmo *commit* e os mesmos parâmetros, o retreino não
+treina nada: regista `mantido` e não grava uma versão nova (com a *seed* fixa,
+seria o mesmo modelo com outro nome).
 
 **Regra de promoção.** Um candidato só passa a campeão se, num backtest semana
 a semana das últimas 4 semanas, (1) bater o naive sazonal e (2) não for mais de
@@ -508,8 +511,13 @@ viu esses dados no treino.
 
 **Monitor** (`src/eletricidade/monitor.py`). O erro decide; o drift explica.
 - **Alertas** (abrem *issue* e disparam o retreino), em janelas de 7 dias:
-  - degradação: MAE realizado > 1,3 × MAE de referência do backtest do campeão;
+  - degradação: o erro sobe **e** o modelo perde vantagem sobre o naive, isto é,
+    MAE realizado > 1,3 × MAE do backtest do campeão **e** (MAE realizado / MAE
+    do naive sazonal nas mesmas horas) > 1,3 × o mesmo rácio no backtest;
   - pior do que o naive sazonal nas mesmas horas.
+- **Retreino por alerta**: no máximo um a cada 3 dias por alvo. O alerta
+  repete-se em todas as tentativas do `diario` até a semana má sair da janela,
+  e um retreino com os mesmos dados dá o mesmo modelo.
 - **Avisos de drift** (aparecem no relatório e no painel, sem retreino): PSI >
   0,25 na meteorologia prevista dos últimos 14 dias face ao **mesmo intervalo
   do calendário** (±7 dias) nos dados anteriores.
@@ -519,6 +527,19 @@ features. Na primeira execução real deu "drift" em tudo: no mês, no dia do an
 na temperatura de novembro. Seria um alerta e um retreino por dia. Por isso, o
 calendário e os lags do próprio alvo ficaram de fora (a mudança do alvo já se
 mede no erro), e a referência passou a ser sazonal.
+
+A regra de degradação teve uma história parecida. Na primeira versão bastava o
+MAE realizado passar 1,3 × o do backtest. Na semana de 7 e 8 de dezembro de
+2026 (ponte e feriado, com temperatura e nebulosidade fora do normal), o
+consumo chegou a 1,49 × o backtest, mas o naive piorou na mesma proporção: o
+modelo continuava a errar 57 % do que erra o naive, contra 51 % no backtest. O
+alerta repetiu-se em cada execução do `diario` e, entre 12 e 14 de dezembro,
+pediu 12 retreinos (mais o semanal). Todos deram o mesmo candidato (MAE de
+backtest 144 MW, mesmo *commit*, no máximo um dia de dados a mais), e cada um
+foi gravado (8 MB por alvo) e promovido. Só o rácio face ao naive
+também não serve: na eólica, na mesma altura, o naive teve uma semana boa e o
+rácio subiu 1,48 × com o MAE abaixo do backtest. Daí as duas condições juntas,
+o intervalo mínimo entre retreinos e o `mantido`.
 
 **Agendamento e emissão.** O agendamento do GitHub Actions não é pontual: entre
 5 e 9 de novembro, o cron das 01:10 UTC arrancou sempre entre as 07:06 e as

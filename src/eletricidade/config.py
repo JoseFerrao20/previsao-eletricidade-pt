@@ -26,7 +26,11 @@ DIR_MONITOR = ESTADO / "monitor"
 
 # Monitor: limiares de alerta.
 JANELA_MONITOR_DIAS = 7
-LIMIAR_DEGRADACAO = 1.30  # MAE realizado / MAE de referência do backtest
+# Degradação: MAE realizado > LIMIAR × MAE do backtest do campeão E rácio face ao
+# naive sazonal (mesmas horas) > LIMIAR × o rácio do backtest. Ver monitor.py.
+LIMIAR_DEGRADACAO = 1.30
+# Um alerta só pede retreino se o último treino do alvo tiver pelo menos N dias.
+INTERVALO_RETREINO_ALERTA_DIAS = 3
 LIMIAR_PSI = 0.25  # PSI > 0,25 = mudança relevante (aviso de drift, face à mesma época do ano)
 # Promoção: o candidato pode ser no máximo 2 % pior do que o campeão (ruído).
 TOLERANCIA_PROMOCAO = 1.02
