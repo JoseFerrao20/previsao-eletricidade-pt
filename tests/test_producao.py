@@ -339,8 +339,26 @@ def test_previsao_adiada_se_o_dia_anterior_estiver_incompleto(estado, horario_si
     monkeypatch.setattr(producao, "carregar_grade", lambda: incompleta)
     monkeypatch.setattr(producao, "carregar_meteo", lambda: None)
     destino = producao.caminho_previsao(pd.Timestamp("2025-04-01"))
+    args = Namespace(origem="2025-04-01", forcar=False, aceitar_incompleto=False)
 
-    assert cli.cmd_prever(Namespace(origem="2025-04-01", forcar=False, aceitar_incompleto=False)) == 0
+    def as_horas(hora: str) -> None:
+        monkeypatch.setattr(cli, "_agora_local", lambda: pd.Timestamp(hora, tz=config.FUSO))
+
+    as_horas("2025-04-01 03:20")
+    assert cli.cmd_prever(args) == 0
     assert not destino.exists()  # adiada: não fica bloqueada uma emissão com lags em falta
+    as_horas("2025-04-01 05:59")
+    assert cli.cmd_prever(args) == 0 and not destino.exists()
+    as_horas(f"2025-04-01 {config.HORA_LIMITE_EMISSAO:02d}:05")
+    assert cli.cmd_prever(args) == 0
+    assert destino.exists()  # depois da hora limite, esperar só atrasava a previsão
+
+    destino.unlink()
+    as_horas("2025-04-01 03:20")
     assert cli.cmd_prever(Namespace(origem="2025-04-01", forcar=False, aceitar_incompleto=True)) == 0
+    assert destino.exists()  # à mão: emite já
+
+    destino.unlink()
+    as_horas("2025-04-02 01:00")  # origem já passada: não há nada a esperar
+    assert cli.cmd_prever(args) == 0
     assert destino.exists()

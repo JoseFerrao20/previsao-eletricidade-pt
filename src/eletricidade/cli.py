@@ -31,8 +31,12 @@ from . import (
 log = logging.getLogger("eletricidade")
 
 
+def _agora_local() -> pd.Timestamp:
+    return pd.Timestamp.now(tz=config.FUSO)
+
+
 def _hoje_local() -> date:
-    return pd.Timestamp.now(tz=config.FUSO).date()
+    return _agora_local().date()
 
 
 def _resumo_github(texto: str) -> None:
@@ -247,12 +251,16 @@ def cmd_prever(args) -> int:
     grade = producao.carregar_grade()
     ontem = origem - pd.Timedelta(days=1)
     if not producao.dia_completo(grade, ontem):
-        if not args.aceitar_incompleto:
-            # Como a primeira emissão fica, emitir agora com lags em falta seria definitivo.
+        # Como a primeira emissão fica, emitir com lags em falta seria definitivo: até à
+        # HORA_LIMITE_EMISSAO espera-se pela próxima tentativa; depois disso (ou para uma
+        # origem já passada) esperar mais só atrasa a previsão.
+        agora = _agora_local()
+        tarde = origem.date() < agora.date() or agora.hour >= config.HORA_LIMITE_EMISSAO
+        if not (args.aceitar_incompleto or tarde):
             log.warning("Dados de %s incompletos: previsão adiada para a próxima tentativa", ontem.date())
             _resumo_github(f"Dados de {ontem.date()} incompletos na REN: previsão adiada.\n")
             return 0
-        log.warning("Dados de %s incompletos: emitida mesmo assim (última tentativa)", ontem.date())
+        log.warning("Dados de %s incompletos: emitida mesmo assim", ontem.date())
         _resumo_github(f"⚠️ Dados de {ontem.date()} incompletos: previsão emitida com lags em falta.\n")
     previsao = producao.prever(origem, grade, producao.carregar_meteo())
     previsao = producao.calibrar_intervalos(previsao)
@@ -334,7 +342,8 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument(
         "--aceitar-incompleto",
         action="store_true",
-        help="emite mesmo que o dia anterior esteja incompleto (última tentativa da madrugada)",
+        help="emite já, mesmo que o dia anterior esteja incompleto (por omissão, só depois "
+        f"das {config.HORA_LIMITE_EMISSAO}:00 de Lisboa)",
     )
     s.set_defaults(func=cmd_prever)
 

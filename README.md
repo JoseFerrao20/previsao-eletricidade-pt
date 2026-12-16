@@ -502,7 +502,7 @@ Intervalo de previsão a 80 % (quantis 10 % e 90 %) nas mesmas 52 semanas, menos
 | Workflow | Quando | O que faz |
 |----------|--------|-----------|
 | `ci` | cada *push* / PR | `ruff` + `pytest` no ambiente do `uv.lock`. |
-| `diario` | 4 tentativas por noite: 00:23, 01:47, 03:13, 05:41 UTC | Ingestão incremental (REN + Open-Meteo), previsão a 48 h com o campeão, monitor, painel no GitHub Pages. Se o monitor der alerta, abre/atualiza uma *issue* `alerta-modelo` e dispara o `retreino` (só se o último treino do alvo tiver pelo menos 3 dias e não houver outro retreino em fila). |
+| `diario` | cron de hora a hora (minuto 17); só a primeira execução depois da meia-noite de Lisboa faz o trabalho, as outras terminam em segundos | Ingestão incremental (REN + Open-Meteo), previsão a 48 h com o campeão, monitor, painel no GitHub Pages. Se o monitor der alerta, abre/atualiza uma *issue* `alerta-modelo` e dispara o `retreino` (só se o último treino do alvo tiver pelo menos 3 dias e não houver outro retreino em fila). |
 | `retreino` | domingos + a pedido do monitor | Backtest de 52 semanas (atualiza as tabelas de resultados e de análise deste README), treina candidatos e aplica a regra de promoção. |
 
 **Registo de modelos** (`src/eletricidade/registo.py`): cada versão guarda o
@@ -526,7 +526,7 @@ viu esses dados no treino.
     do naive sazonal nas mesmas horas) > 1,3 × o mesmo rácio no backtest;
   - pior do que o naive sazonal nas mesmas horas.
 - **Retreino por alerta**: no máximo um a cada 3 dias por alvo. O alerta
-  repete-se em todas as tentativas do `diario` até a semana má sair da janela,
+  repete-se em todas as execuções do `diario` até a semana má sair da janela,
   e um retreino com os mesmos dados dá o mesmo modelo.
 - **Avisos de drift** (aparecem no relatório e no painel, sem retreino): PSI >
   0,25 na meteorologia prevista dos últimos 14 dias face ao **mesmo intervalo
@@ -553,15 +553,23 @@ o intervalo mínimo entre retreinos e o `mantido`.
 
 **Agendamento e emissão.** O agendamento do GitHub Actions não é pontual: entre
 5 e 9 de novembro, o cron das 01:10 UTC arrancou sempre entre as 07:06 e as
-07:56, com cerca de 6 h de atraso. Por isso:
-- há várias tentativas por noite, em minutos fora da hora certa;
+07:56, com cerca de 6 h de atraso. A primeira resposta foram quatro tentativas
+por noite (00:23, 01:47, 03:13 e 05:41 UTC), mas em dezembro os atrasos
+chegaram a 8–20 h: os quatro crons corriam entre o fim da manhã e a noite, e
+de 9 a 15 de dezembro a previsão saiu, em mediana, 14,7 h depois da
+meia-noite (a 15, às 19:44). Os dados do dia anterior estavam completos em
+todas essas emissões: o atraso era todo do agendador. Por isso:
+- há um cron **por hora**. Como crons seguidos sofrem atrasos parecidos, há uma
+  execução mais ou menos de hora a hora, seja qual for o atraso, e a primeira
+  depois da meia-noite emite. Um job de verificação (segundos, sem instalar
+  nada) termina logo se a previsão do dia já está no branch `estado`;
 - **a primeira emissão é a que conta:** uma origem já emitida nunca é reemitida
   (salvo `--forcar`). Uma reemissão mais tarde poderia usar um modelo
   retreinado com valores do próprio dia e contaminar a avaliação do erro
   realizado;
 - se o dia anterior ainda estiver incompleto na REN, a emissão é adiada para a
-  tentativa seguinte; só a última (05:41) ou uma execução manual emite mesmo
-  assim, com aviso. A 7 de novembro, um 404 da REN para o dia anterior tinha
+  execução seguinte até às 06:00 de Lisboa (`HORA_LIMITE_EMISSAO`); a partir
+  daí, ou numa execução manual, emite mesmo assim, com aviso. A 7 de novembro, um 404 da REN para o dia anterior tinha
   parado o workflow inteiro, e esse dia ficou sem previsão;
 - cada previsão guarda `emitida_em`; o monitor e o painel mostram o atraso
   face à meia-noite de Lisboa. A informação usada é sempre a disponível à
