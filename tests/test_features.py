@@ -307,6 +307,7 @@ def test_features_dos_lags_so_com_a_opcao(monkeypatch, horario_sintetico):
     from eletricidade import config
 
     grade = features.para_grade_local(horario_sintetico)
+    monkeypatch.setattr(config, "LAGS_CALENDARIO", False)
     sem = features.construir_exemplos(grade, None, "consumo")
     assert "tipo_lag7" not in sem
     monkeypatch.setattr(config, "LAGS_CALENDARIO", True)

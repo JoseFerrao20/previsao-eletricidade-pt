@@ -15,7 +15,7 @@ on:
         default: fresca
       lags_calendario:
         description: Tipo de dia dos lags no consumo (passo 12) - 1 liga, 0 desliga
-        default: "0"
+        default: "1"
       ultima_semana:
         description: Segunda-feira da última semana de teste (vazio = a mais recente)
         default: ""

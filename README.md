@@ -395,6 +395,51 @@ feriados de dezembro. Os segmentos de feriado e ponte continuam pequenos (só
 um ano), por isso a variação neles deve ser lida com cautela; o critério de
 adoção foi o MAE total.
 
+#### Experiência: tipo de dia dos lags no consumo
+
+Em dezembro de 2026 o consumo saiu do intervalo a 80 % em 30 % das horas, quase
+sempre acima do P90. Com um backtest de 106 semanas (de dezembro de 2024 a
+dezembro de 2026, três Dezembros), o viés mensal não mostra um problema estável
+de dezembro: −97, +7 e +146 MW, conforme o ano. O que se repete são dois
+padrões de calendário, vistos dia a dia:
+- o modelo prevê **a mais** na véspera e no dia de Natal (24/12: −1213 MW em
+  2024 e −615 MW em 2025);
+- prevê **a menos** nos dias normais a seguir a feriados (15/12/2025, uma
+  semana depois do 8/12: +489 MW; 2 e 3/1/2025: +728 e +833 MW; 5 a 7/1/2026:
+  +281 a +623 MW).
+
+O segundo é contaminação dos lags. A previsão parte do consumo de D-1, de D-7
+e da média da semana anterior, e quando esses dias foram feriados os valores
+vêm baixos sem o modelo saber porquê. A feature `dias_desde_feriado` não
+chegava, porque está limitada a 7: "feriado há exatamente 7 dias" era igual a
+"nenhum feriado". O consumo passou a receber o **tipo de dia de onde vem cada
+lag** (`calendario.features_lags_consumo`, só datas):
+- tipo do dia D-7 e do último dia conhecido: útil, fim de semana, feriado ou
+  ponte, ou período de Natal (24/12 a 1/1);
+- número de feriados, pontes e dias de Natal na semana da média.
+
+O critério foi fixado no *commit* antes da avaliação: mesmo código com a opção
+desligada e ligada (`ELETRICIDADE_LAGS_CALENDARIO`), 106 semanas, D e D+1. A
+eólica e o solar não mudam.
+
+| Consumo | Horas | MAE antes | MAE depois | Variação |
+|---|---:|---:|---:|---:|
+| **Total** | 35584 | 183 MW | 180 MW | **−1,6 %** |
+| depois de dia baixo (D-7 ou D-1 feriado, ponte ou Natal) | 2903 | 289 | 276 | −4,5 % |
+| normal | 30381 | 167 | 164 | −1,4 % |
+| o próprio dia é feriado, ponte ou Natal | 2300 | 269 | 271 | +0,7 % |
+| dezembro de 2026 (1 a 13, D) | 312 | 178 | 166 | −7,1 % |
+| janeiro de 2026 (D) | 744 | 349 | 333 | −4,6 % |
+| dezembro de 2025 (D) | 744 | 232 | 238 | +2,9 % |
+
+Os três critérios passaram (total, dias depois de dia baixo e dias normais).
+O Natal em si não melhora: a véspera e o dia de Natal continuam a ser
+previstos a mais e até pioram um pouco. Com dois Natais no treino, há pouco de
+onde aprender, e estas features não falam do próprio dia. O backtest passou a
+escrever o viés mensal e o viés dia a dia de dezembro e janeiro
+(`backtest_vies_mensal.csv`, `backtest_vies_dez_jan.csv`) e a separar os dias
+"depois de dia baixo" na análise por segmento.
+
 #### Experiência sem ganho: prever em fração da potência instalada
 
 Hipótese: a potência solar e eólica cresce, por isso um modelo treinado no
