@@ -116,6 +116,9 @@ def resumir_intervalos(previsoes: pd.DataFrame) -> pd.DataFrame:
         candidatos = {"lightgbm": (g["lightgbm_p10"], g["lightgbm_p90"]), "naive_empirico": (nb, na)}
         if "lightgbm_p10c" in g:
             candidatos["lightgbm_calibrado"] = (g["lightgbm_p10c"], g["lightgbm_p90c"])
+        if "lightgbm_p10e" in g:  # variante escalada, em comparação
+            ok &= g["lightgbm_p10e"].notna().to_numpy()
+            candidatos["lightgbm_escalado"] = (g["lightgbm_p10e"], g["lightgbm_p90e"])
         for nome, (b, a) in candidatos.items():
             b, a = np.asarray(b, dtype=float)[ok], np.asarray(a, dtype=float)[ok]
             m = metricas.intervalo(g["y"].to_numpy()[ok], b, a, QUANTIS)
@@ -143,6 +146,7 @@ def tabela_intervalos_markdown(t: pd.DataFrame) -> str:
     nomes = {
         "lightgbm": "LightGBM (quantis, sem calibrar)",
         "lightgbm_calibrado": "**LightGBM calibrado**",
+        "lightgbm_escalado": "LightGBM calibrado (escalado)",
         "naive_empirico": "Naive ± erros passados",
     }
     linhas = [

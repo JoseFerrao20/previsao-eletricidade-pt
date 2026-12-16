@@ -132,6 +132,9 @@ def cmd_backtest(args) -> int:
     print(tabela)
     _resumo_github(tabela)
     previsoes = intervalos.calibrar_backtest(previsoes)
+    for metodo in intervalos.METODOS:
+        if metodo != intervalos.METODO:  # variantes em comparação, nas mesmas semanas
+            previsoes = intervalos.calibrar_backtest(previsoes, metodo)
     previsoes.to_parquet(config.ARTEFACTOS / "backtest_previsoes.parquet", index=False)
     intervalos.ajustes_producao(previsoes).to_csv(
         config.ARTEFACTOS / "backtest_calibracao_intervalos.csv", index=False
@@ -149,6 +152,11 @@ def cmd_backtest(args) -> int:
     )
     (config.ARTEFACTOS / "intervalos.md").write_text(texto_intervalos + "\n", encoding="utf-8")
     _resumo_github("## Intervalos de previsão\n\n" + texto_intervalos)
+    variantes = {intervalos.METODO: ("lightgbm_p10c", "lightgbm_p90c")} | {
+        m: intervalos.COLUNAS[m] for m in intervalos.METODOS if m != intervalos.METODO
+    }
+    cobertura_seg = intervalos.por_segmento(analise.juntar(previsoes, ex), variantes)
+    cobertura_seg.to_csv(config.ARTEFACTOS / "backtest_intervalos_segmentos.csv", index=False)
     segmentos = analise.tabela_completa(previsoes, ex)
     segmentos.to_csv(config.ARTEFACTOS / "backtest_segmentos.csv", index=False)
     texto_analise = (
