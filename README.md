@@ -472,6 +472,56 @@ alvos. Ficou a calibração estática. Escolher a adaptativa só para a eólica 
 solar, depois de ver estes números, seria escolher pelo teste; o código ficou no
 branch `passo9-calibracao-adaptativa`.
 
+**Experiência sem ganho: calibração escalada, quantil exato e por tipo de dia
+(dezembro de 2026).** O consumo ficava abaixo dos 80 % em produção. O backtest
+passou a medir a cobertura por segmento, e testaram-se três variantes contra a
+calibração atual. O critério de adoção foi fixado no *commit* antes de cada
+avaliação (mesmas 52 semanas):
+- **escalada** (CQR normalizado): o deslocamento é proporcional à largura crua
+  do intervalo, que alarga nas horas que o modelo sabe serem difíceis;
+- **quantil exato**: nível ⌈(n+1)·0,9⌉/n em vez de 0,9, a correção de amostra
+  finita do conformal (com 84 erros por hora, o quantil 0,9 empírico dá ~78 %
+  de cobertura esperada);
+- **exato por tipo de dia** (conformal Mondrian): deslocamentos em separado
+  para dias úteis e não úteis.
+
+| Variante | Consumo D / D+1 | Eólica D | Solar D | Pinball média do consumo (MW) |
+|---|---:|---:|---:|---:|
+| Atual | 79,4 % / 78,8 % | 77,1 % | 80,6 % | 45,3 |
+| Escalada | 79,2 % / 78,4 % | 77,5 % | 81,4 % | 45,6 |
+| Quantil exato | 85,1 % / 84,9 % | 83,4 % | 84,9 % | 46,6 |
+| Exato por tipo de dia | 88,4 % / 88,1 % | 87,2 % | 87,8 % | 49,6 |
+
+Nenhuma passou. A escalada não mexe no consumo. As outras duas passam muito
+além dos 80 %: os erros não são permutáveis entre semanas, e a correção de
+amostra finita pesa mais do que a teoria previa.
+
+O diagnóstico por segmento (calibração atual, consumo D / D+1) mostra que a
+média de ~79 % esconde dois problemas que se compensam:
+
+| Segmento | Cobertura | Observação |
+|---|---:|---|
+| dia útil | 82,5 % / 80,5 % | |
+| fim de semana | 73,2 % / 76,3 % | |
+| feriado | 69,7 % / 70,5 % | |
+| ponte | 68,1 % / 52,8 % | só 72 horas |
+| dezembro | 70,2 % / 67,9 % | 30 % das horas acima do P90 |
+| janeiro | 66,9 % / 65,1 % | 31 % abaixo do P10 |
+| junho | 65,7 % / 65,8 % | |
+| março | 90,8 % / 91,3 % | |
+
+- O tipo de dia é conhecido na emissão. A separação por tipo de dia equilibrou
+  os dois grupos (dias úteis 87 %, fins de semana 91 %), mas com o quantil
+  exato alarga tudo.
+- O mês não: os desvios são de um lado só e vêm da previsão central (em
+  dezembro o consumo real fica acima do previsto, em janeiro abaixo). Uma
+  calibração que só vê as 12 semanas anteriores não os antecipa. O
+  próximo passo é a previsão central nesses meses, medida pelo MAE, não os
+  intervalos.
+
+O código das três variantes e a tabela de cobertura por segmento ficaram no
+branch `passo11-cobertura-consumo`.
+
 <!-- INTERVALOS:INICIO -->
 Intervalo de previsão a 80 % (quantis 10 % e 90 %) nas mesmas 52 semanas, menos as 4 primeiras (precisam de erros passados para calibrar). Um intervalo bem calibrado contém o valor real em ~80 % das horas, com ~10 % de cada lado; entre intervalos calibrados, o mais estreito é melhor (menor pinball). *Calibrado*: cada limite deslocado pelo quantil 90 % dos erros das 12 semanas anteriores, por alvo, horizonte e hora (calibração conformal).
 
