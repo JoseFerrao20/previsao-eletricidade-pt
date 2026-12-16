@@ -255,6 +255,7 @@ def cmd_prever(args) -> int:
         log.warning("Dados de %s incompletos: emitida mesmo assim (última tentativa)", ontem.date())
         _resumo_github(f"⚠️ Dados de {ontem.date()} incompletos: previsão emitida com lags em falta.\n")
     previsao = producao.prever(origem, grade, producao.carregar_meteo())
+    previsao = producao.calibrar_intervalos(previsao)
     destino = producao.guardar_previsao(previsao)
     atraso = producao.atraso_emissao_horas(previsao)
     log.info("Previsão guardada em %s (emitida %.1f h depois da meia-noite de Lisboa)", destino, atraso)

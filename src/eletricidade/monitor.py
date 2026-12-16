@@ -128,6 +128,30 @@ def historico_erro(realizadas: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(linhas)
 
 
+def cobertura(r: pd.DataFrame) -> dict:
+    """Cobertura realizada do intervalo a 80 %.
+
+    Conta só as previsões emitidas com intervalos calibrados, quando há pelo menos
+    24 horas delas: as anteriores (sem a coluna ``intervalo_calibrado``) usavam os
+    quantis crus e misturá-las esconderia o efeito da calibração.
+    """
+    ri = r.dropna(subset=["p10", "p90"])
+    calibrado = (
+        ri["intervalo_calibrado"].astype("boolean").fillna(False).to_numpy(dtype=bool)
+        if "intervalo_calibrado" in ri
+        else np.zeros(len(ri), dtype=bool)
+    )
+    usar_calibrados = calibrado.sum() >= 24
+    if usar_calibrados:
+        ri = ri[calibrado]
+    dentro = (ri["y"] >= ri["p10"]) & (ri["y"] <= ri["p90"])
+    return {
+        "cobertura_80": float(100 * dentro.mean()),
+        "cobertura_80_horas": len(ri),
+        "cobertura_80_calibrada": bool(usar_calibrados),
+    }
+
+
 def dias_desde(momento: datetime | None, hoje: pd.Timestamp) -> int | None:
     """Dias de calendário (Lisboa) entre ``momento`` e ``hoje``."""
     if momento is None:
@@ -165,8 +189,7 @@ def avaliar(
             mae_n = metricas.mae(r["y"], r["naive_sazonal"])
             info.update({"MAE_realizado": mae_m, "MAE_naive_sazonal": mae_n, "MAE_referencia": referencia})
             if {"p10", "p90"} <= set(r.columns) and r["p10"].notna().any():
-                ri = r.dropna(subset=["p10", "p90"])
-                info["cobertura_80"] = float(100 * ((ri["y"] >= ri["p10"]) & (ri["y"] <= ri["p90"])).mean())
+                info.update(cobertura(r))
             if referencia and naive_referencia and mae_n > 0:
                 racio, racio_ref = mae_m / mae_n, referencia / naive_referencia
                 info.update({"racio_naive": racio, "racio_naive_referencia": racio_ref})
@@ -254,7 +277,11 @@ def markdown(relatorio: dict) -> str:
                 f"(no backtest do campeão: {100 * info['racio_naive_referencia']:.0f} %)"
             )
         if "cobertura_80" in info:
-            linhas.append(f"- cobertura realizada do intervalo a 80 %: {info['cobertura_80']:.0f} %")
+            tipo = "calibrado" if info.get("cobertura_80_calibrada") else "sem calibração"
+            linhas.append(
+                f"- cobertura realizada do intervalo a 80 % ({tipo}, "
+                f"{info.get('cobertura_80_horas', info['n_horas'])} h): {info['cobertura_80']:.0f} %"
+            )
         linhas += [f"- {s}" for s in info["sinais"]] or ["- sem sinais de degradação"]
         linhas += [f"- aviso: {a}" for a in info.get("avisos", [])]
         linhas.append("")

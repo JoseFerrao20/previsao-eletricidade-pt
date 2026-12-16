@@ -265,6 +265,58 @@ def test_primeira_emissao_e_a_que_conta(estado, horario_sintetico, monkeypatch):
     assert atrasos["ultima_origem"] == "2025-04-01" and atrasos["atraso_ultima_h"] > 24 * 300
 
 
+def test_previsao_emitida_com_intervalos_calibrados(estado, horario_sintetico, monkeypatch):
+    """O CLI aplica a calibração do último backtest antes de guardar a previsão."""
+    from argparse import Namespace
+
+    from eletricidade import cli
+
+    grade = features.para_grade_local(horario_sintetico)
+    passado = grade[pd.to_datetime(grade.index.get_level_values("dia")) < pd.Timestamp("2025-04-01")]
+    for alvo in config.ALVOS:
+        r = producao.treinar_e_promover(
+            alvo, features.construir_exemplos(passado, None, alvo), semanas_gate=2
+        )
+        if not r["promovido"]:
+            registo.promover(alvo, r["versao"], "teste")
+    monkeypatch.setattr(producao, "carregar_grade", lambda: grade)
+    monkeypatch.setattr(producao, "carregar_meteo", lambda: None)
+    tabela = pd.DataFrame(
+        [(a, lead, h, 100.0, 100.0) for a in config.ALVOS for lead in (1, 2) for h in range(24)],
+        columns=["alvo", "lead", "hora", "c_baixo", "c_alto"],
+    )
+    config.ESTADO.mkdir(parents=True, exist_ok=True)
+    tabela.to_csv(config.ESTADO / producao.FICH_CALIBRACAO, index=False)
+
+    origem = pd.Timestamp("2025-04-01")
+    assert cli.cmd_prever(Namespace(origem="2025-04-01", forcar=False, aceitar_incompleto=False)) == 0
+    guardada = pd.read_parquet(producao.caminho_previsao(origem))
+    assert guardada["intervalo_calibrado"].all()
+    crua = producao.prever(origem, grade)
+    c, g = crua[crua["alvo"] == "consumo"], guardada[guardada["alvo"] == "consumo"]
+    np.testing.assert_allclose(g["p10"].to_numpy(), c["p10"].to_numpy() - 100)
+    np.testing.assert_allclose(g["p90"].to_numpy(), c["p90"].to_numpy() + 100)
+
+
+def test_cobertura_conta_so_os_intervalos_calibrados():
+    linhas = _realizadas(0, 300, dias=14)
+    linhas["p10"], linhas["p90"] = 4900.0, 5100.0  # contém sempre o real
+    antigas = linhas["dia"] < pd.Timestamp("2025-01-08")
+    linhas.loc[antigas, ["p10", "p90"]] = 5050.0, 5100.0  # quantis crus: nunca contêm
+    linhas["intervalo_calibrado"] = pd.array([pd.NA] * len(linhas), dtype="boolean")
+    linhas.loc[~antigas, "intervalo_calibrado"] = True
+    meta = {"versao": "v", "metricas": {"MAE_backtest": 100.0, "MAE_naive_sazonal_backtest": 300.0}}
+    info = monitor.avaliar(linhas, {}, {"consumo": meta}, pd.Timestamp("2025-01-14"))["alvos"]["consumo"]
+    assert info["cobertura_80_calibrada"] and info["cobertura_80"] == 100.0
+    assert info["cobertura_80_horas"] == 24 * 7
+
+    sem_coluna = linhas.drop(columns="intervalo_calibrado")
+    rel = monitor.avaliar(sem_coluna, {}, {"consumo": meta}, pd.Timestamp("2025-01-14"))
+    info = rel["alvos"]["consumo"]
+    assert not info["cobertura_80_calibrada"] and info["cobertura_80"] < 100.0
+    assert "sem calibração" in monitor.markdown(rel)
+
+
 def test_previsao_adiada_se_o_dia_anterior_estiver_incompleto(estado, horario_sintetico, monkeypatch):
     from argparse import Namespace
 
