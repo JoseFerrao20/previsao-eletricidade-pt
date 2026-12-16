@@ -99,3 +99,51 @@ def features_calendario_consumo(dias: pd.Series) -> pd.DataFrame:
         },
         index=dias.index,
     )
+
+
+# Tipo de dia de um lag (código numérico para o LightGBM).
+UTIL, FIM_DE_SEMANA, FERIADO_OU_PONTE, NATAL = 0, 1, 2, 3
+
+
+def tipo_dia_codigo(dias: pd.Series) -> np.ndarray:
+    """0 útil, 1 fim de semana, 2 feriado nacional ou ponte, 3 período de Natal (24/12 a 1/1).
+
+    O Natal ganha a tudo (é um período com consumo próprio); depois feriado ou ponte,
+    depois fim de semana.
+    """
+    dias = pd.to_datetime(pd.Series(dias)).reset_index(drop=True)
+    cal = features_calendario(dias, pd.Series(0, index=dias.index))
+    natal = ((dias.dt.month == 12) & (dias.dt.day >= 24)) | ((dias.dt.month == 1) & (dias.dt.day == 1))
+    return np.select(
+        [natal, (cal["feriado"] == 1) | (cal["ponte"] == 1), cal["fim_de_semana"] == 1],
+        [NATAL, FERIADO_OU_PONTE, FIM_DE_SEMANA],
+        default=UTIL,
+    ).astype(int)
+
+
+def features_lags_consumo(dias: pd.Series, origens: pd.Series) -> pd.DataFrame:
+    """Tipo de dia dos dias de onde vêm os lags (só calendário, conhecido na emissão).
+
+    - ``tipo_lag7``: o dia 7 dias antes do alvo (naive sazonal);
+    - ``tipo_ultimo_dia``: o último dia conhecido, D-1 (persistência, nível);
+    - ``baixos_semana_anterior``: feriados, pontes e dias de Natal nos 7 dias da
+      média semanal (fins de semana não contam: estão sempre lá).
+    Sem isto, a seguir a um feriado os lags vêm baixos e o modelo não sabe porquê.
+    """
+    dias = pd.to_datetime(dias)
+    origens = pd.to_datetime(origens)
+    ultimo = origens - pd.Timedelta(days=1)
+    unicos = pd.Series(
+        pd.date_range(min(dias.min(), ultimo.min()) - pd.Timedelta(days=7), dias.max(), freq="D")
+    )
+    codigo = pd.Series(tipo_dia_codigo(unicos), index=pd.DatetimeIndex(unicos))
+    baixo = codigo.isin([FERIADO_OU_PONTE, NATAL]).astype(int)
+    baixos_7 = baixo.rolling(7).sum()  # janela que termina no dia do índice
+    return pd.DataFrame(
+        {
+            "tipo_lag7": codigo.reindex(dias - pd.Timedelta(days=7)).to_numpy(),
+            "tipo_ultimo_dia": codigo.reindex(ultimo).to_numpy(),
+            "baixos_semana_anterior": baixos_7.reindex(ultimo).to_numpy(),
+        },
+        index=dias.index,
+    )

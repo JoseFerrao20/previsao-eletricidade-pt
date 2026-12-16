@@ -12,7 +12,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from . import metricas
+from . import calendario, metricas
 from .backtest import MODELOS
 from .modelos import REFERENCIAS
 
@@ -54,6 +54,20 @@ def tipo_dia(ex: pd.DataFrame) -> pd.Series:
     return pd.Series(tipo, index=ex.index)
 
 
+def depois_de_dia_baixo(j: pd.DataFrame) -> pd.Series:
+    """Dias úteis ou de fim de semana cujo D-7 ou último dia conhecido foi feriado, ponte ou Natal."""
+    baixos = {calendario.FERIADO_OU_PONTE, calendario.NATAL}
+    dia = pd.to_datetime(j["dia"]).reset_index(drop=True)
+    origem = pd.to_datetime(j["origem"]).reset_index(drop=True)
+    proprio = np.isin(calendario.tipo_dia_codigo(dia), list(baixos))
+    lag7 = np.isin(calendario.tipo_dia_codigo(dia - pd.Timedelta(days=7)), list(baixos))
+    ultimo = np.isin(calendario.tipo_dia_codigo(origem - pd.Timedelta(days=1)), list(baixos))
+    rotulo = np.where(
+        proprio, "o próprio dia é baixo", np.where(lag7 | ultimo, "depois de dia baixo", "normal")
+    )
+    return pd.Series(rotulo, index=j.index)
+
+
 def juntar(previsoes: pd.DataFrame, exemplos: dict[str, pd.DataFrame]) -> pd.DataFrame:
     """Previsões do backtest com as colunas de segmentação."""
     partes = []
@@ -65,6 +79,7 @@ def juntar(previsoes: pd.DataFrame, exemplos: dict[str, pd.DataFrame]) -> pd.Dat
         j = p.merge(ex[cols + extra], on=["origem", "dia", "hora", "lead"], how="left", validate="one_to_one")
         j["estacao"] = pd.to_datetime(j["dia"]).dt.month.map(ESTACOES)
         j["tipo_dia"] = tipo_dia(j)
+        j["lags"] = depois_de_dia_baixo(j)
         if coluna_meteo in j:
             _, _, limites, nomes = METEO_SEGMENTOS[alvo]
             j["meteo"] = pd.cut(j[coluna_meteo], limites, labels=nomes, right=False).astype(object)
@@ -105,11 +120,13 @@ def por_segmento(juntas: pd.DataFrame, dimensao: str) -> pd.DataFrame:
 
 def tabela_completa(previsoes: pd.DataFrame, exemplos: dict[str, pd.DataFrame]) -> pd.DataFrame:
     juntas = juntar(previsoes, exemplos)
-    return pd.concat([por_segmento(juntas, d) for d in ("estacao", "tipo_dia", "meteo")], ignore_index=True)
+    dimensoes = ("estacao", "tipo_dia", "meteo", "lags")
+    return pd.concat([por_segmento(juntas, d) for d in dimensoes], ignore_index=True)
 
 
 NOMES_REF = {"naive_sazonal": "naive", "media_semana": "média sem.", "persistencia": "persist."}
-TITULOS = {"estacao": "Estação", "tipo_dia": "Tipo de dia"}
+TITULOS = {"estacao": "Estação", "tipo_dia": "Tipo de dia", "lags": "Dias dos lags"}
+ORDEM_LAGS = ["normal", "depois de dia baixo", "o próprio dia é baixo"]
 ORDEM_TIPO_DIA = ["dia útil", "fim de semana", "feriado", "ponte"]
 
 
@@ -118,8 +135,9 @@ def _ordenar(t: pd.DataFrame, alvo: str) -> pd.DataFrame:
         "estacao": ORDEM_ESTACOES,
         "tipo_dia": ORDEM_TIPO_DIA,
         "meteo": METEO_SEGMENTOS[alvo][3],
+        "lags": ORDEM_LAGS,
     }
-    chave = t.apply(lambda r: (["estacao", "tipo_dia", "meteo"].index(r["dimensao"]),
+    chave = t.apply(lambda r: (["estacao", "tipo_dia", "meteo", "lags"].index(r["dimensao"]),
                                ordem[r["dimensao"]].index(r["segmento"])), axis=1)  # fmt: skip
     return t.assign(_k=chave).sort_values("_k").drop(columns="_k")
 
@@ -146,3 +164,31 @@ def markdown(tabela: pd.DataFrame) -> str:
             )
         blocos.append("\n".join(linhas))
     return "\n\n".join(blocos)
+
+
+def vies(juntas: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Viés da previsão central (real − previsto) por mês do calendário e, em dezembro e
+    janeiro, dia a dia (com o tipo de dia e a temperatura prevista média).
+
+    Um viés persistente de um só lado não se corrige com intervalos: é a previsão
+    central que falha nesse período.
+    """
+    j = juntas.dropna(subset=["y", "lightgbm", "naive_sazonal"]).copy()
+    j["erro"] = j["y"] - j["lightgbm"]
+    j["dia"] = pd.to_datetime(j["dia"])
+    j["ano_mes"] = j["dia"].dt.strftime("%Y-%m")
+    agg = {
+        "horas": ("erro", "size"),
+        "vies": ("erro", "mean"),
+        "MAE_lightgbm": ("erro", lambda e: float(np.mean(np.abs(e)))),
+        "MAE_naive_sazonal": ("erro_naive", lambda e: float(np.mean(np.abs(e)))),
+        "y_medio": ("y", "mean"),
+    }
+    j["erro_naive"] = j["y"] - j["naive_sazonal"]
+    mensal = j.groupby(["alvo", "lead", "ano_mes"]).agg(**agg).reset_index()
+    inverno = j[j["dia"].dt.month.isin([12, 1])]
+    extra = {"tipo_dia": ("tipo_dia", "first")}
+    if "populacao__temperature_2m" in inverno:
+        extra["temperatura"] = ("populacao__temperature_2m", "mean")
+    diario = inverno.groupby(["alvo", "lead", "dia"]).agg(**agg, **extra).reset_index()
+    return mensal, diario

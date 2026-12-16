@@ -13,6 +13,9 @@ on:
       regra_meteo:
         description: Regra da corrida meteorológica (fresca ou conservadora)
         default: fresca
+      lags_calendario:
+        description: Tipo de dia dos lags no consumo (passo 12) - 1 liga, 0 desliga
+        default: "1"
       ultima_semana:
         description: Segunda-feira da última semana de teste (vazio = a mais recente)
         default: ""
@@ -26,6 +29,7 @@ jobs:
     timeout-minutes: 180
     env:
       ELETRICIDADE_REGRA_METEO: ${{ inputs.regra_meteo }}
+      ELETRICIDADE_LAGS_CALENDARIO: ${{ inputs.lags_calendario }}
     steps:
       - uses: actions/checkout@v5
       - uses: astral-sh/setup-uv@v7
@@ -58,7 +62,8 @@ jobs:
       - name: Tabelas no log (para quem não pode descarregar artefactos)
         run: |
           for f in artefactos/*.md artefactos/backtest_resumo.csv artefactos/backtest_por_lead.csv \
-                   artefactos/backtest_segmentos.csv artefactos/backtest_intervalos.csv; do
+                   artefactos/backtest_segmentos.csv artefactos/backtest_intervalos.csv \
+                   artefactos/backtest_vies_mensal.csv artefactos/backtest_vies_dez_jan.csv; do
             if [ -f "$f" ]; then echo "=== $f"; cat "$f"; fi
           done
 
