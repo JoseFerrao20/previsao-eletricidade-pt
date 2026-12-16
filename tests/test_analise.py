@@ -14,7 +14,7 @@ def test_analise_por_segmento(horario_sintetico):
     prev = backtest.correr(ex, "consumo", n_semanas=4, min_dias_treino=100)
     tabela = analise.tabela_completa(prev, {"consumo": ex})
 
-    assert set(tabela["dimensao"]) == {"estacao", "tipo_dia", "meteo"}
+    assert set(tabela["dimensao"]) == {"estacao", "tipo_dia", "meteo", "lags"}
     # cada dimensão parte as mesmas horas (sem perder nem duplicar linhas)
     total = len(prev.dropna(subset=["y", *backtest.MODELOS]))
     for _, t in tabela.groupby("dimensao"):

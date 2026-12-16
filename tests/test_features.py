@@ -280,3 +280,43 @@ def test_calendario_alargado_so_no_consumo(horario_sintetico):
     grade = features.para_grade_local(horario_sintetico)
     assert "dias_ate_feriado" in features.construir_exemplos(grade, None, "consumo")
     assert "dias_ate_feriado" not in features.construir_exemplos(grade, None, "eolica")
+
+
+def test_tipo_de_dia_dos_lags_do_consumo():
+    from eletricidade import calendario
+
+    dias = pd.Series(pd.to_datetime(["2025-12-15", "2025-12-09", "2026-01-02", "2026-01-07", "2025-12-25"]))
+    origens = dias.copy()
+    t = calendario.features_lags_consumo(dias, origens)
+    # 15/12: D-7 = 8/12 (feriado); último dia = 14/12 (domingo)
+    assert t.loc[0, "tipo_lag7"] == calendario.FERIADO_OU_PONTE
+    assert t.loc[0, "tipo_ultimo_dia"] == calendario.FIM_DE_SEMANA
+    # 9/12: último dia = 8/12 (feriado); D-7 = 2/12 (útil)
+    assert (
+        t.loc[1, "tipo_ultimo_dia"] == calendario.FERIADO_OU_PONTE
+        and t.loc[1, "tipo_lag7"] == calendario.UTIL
+    )
+    # 2/1: D-7 = 26/12 (Natal); último dia = 1/1 (Natal ganha ao feriado)
+    assert t.loc[2, "tipo_lag7"] == calendario.NATAL and t.loc[2, "tipo_ultimo_dia"] == calendario.NATAL
+    # 7/1/2026: semana anterior 31/12..6/1 tem 31/12 e 1/1 (Natal) e 2/1 (ponte)
+    assert t.loc[3, "baixos_semana_anterior"] == 3
+    assert t.loc[4, "tipo_lag7"] == calendario.UTIL  # 18/12 (quinta)
+
+
+def test_features_dos_lags_so_com_a_opcao(monkeypatch, horario_sintetico):
+    from eletricidade import config
+
+    grade = features.para_grade_local(horario_sintetico)
+    sem = features.construir_exemplos(grade, None, "consumo")
+    assert "tipo_lag7" not in sem
+    monkeypatch.setattr(config, "LAGS_CALENDARIO", True)
+    com = features.construir_exemplos(grade, None, "consumo")
+    assert {"tipo_lag7", "tipo_ultimo_dia", "baixos_semana_anterior"} <= set(com.columns)
+    assert com[["tipo_lag7", "tipo_ultimo_dia", "baixos_semana_anterior"]].notna().all().all()
+    assert "tipo_lag7" not in features.construir_exemplos(grade, None, "eolica")
+    # lead 2: o último dia conhecido é dia - 2
+    l2 = com[com["lead"] == 2].iloc[0]
+    from eletricidade import calendario
+
+    esperado = calendario.tipo_dia_codigo(pd.Series([l2["dia"] - pd.Timedelta(days=2)]))[0]
+    assert l2["tipo_ultimo_dia"] == esperado

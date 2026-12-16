@@ -144,6 +144,8 @@ GRUPO_EXTRA_POR_ALVO = {"eolica": VENTO, "solar": SOL, "consumo": POP}
 
 # Calendário alargado no consumo (distância a feriados, Natal, municipais, Carnaval).
 CALENDARIO_ALARGADO = os.environ.get("ELETRICIDADE_CALENDARIO_ALARGADO", "1") == "1"
+# Tipo de dia dos lags no consumo (passo 12, em avaliação).
+LAGS_CALENDARIO = os.environ.get("ELETRICIDADE_LAGS_CALENDARIO", "0") == "1"
 
 # Horizonte: a previsão emitida à meia-noite local de D cobre D (lead 1) e D+1 (lead 2).
 DIAS_HORIZONTE = 2
