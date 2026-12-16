@@ -427,7 +427,17 @@ conformal (CQR assimétrico):
   semanas anteriores;
 - o deslocamento é calculado por alvo, horizonte e hora do dia;
 - no backtest, cada semana é calibrada só com as semanas anteriores; em
-  produção, com as 12 mais recentes do último backtest.
+  produção, com as 12 mais recentes do último backtest
+  (`backtest_calibracao_intervalos.csv` no branch `estado`).
+
+Até 16 de dezembro de 2026, a calibração só era aplicada no backtest: a função
+de produção existia e tinha testes, mas o `prever` nunca a chamava. As
+previsões emitidas levavam os quantis crus, e o monitor mostrava 55 % de
+cobertura no consumo. Aplicada às previsões já emitidas entre 10 de novembro e
+10 de dezembro, a calibração subia a cobertura do consumo de 64 % para 77 %
+(eólica de 74 % para 77 %, solar de 77 % para 80 %). As previsões
+passaram a ser calibradas na emissão e o monitor conta só as que foram
+(coluna `intervalo_calibrado`).
 
 Resultado na avaliação de 2026-11-09 (52 semanas, menos as 4 primeiras):
 
