@@ -222,8 +222,9 @@ def cmd_treinar(args) -> int:
         "|---|---|---|---:|---:|---|",
     ]
     for r in resultados:
+        decisao = "sim" if r["promovido"] else "mantido" if r["mantido"] else "não"
         linhas.append(
-            f"| {r['alvo']} | {r['versao']} | {'sim' if r['promovido'] else 'não'} | "
+            f"| {r['alvo']} | {r['versao']} | {decisao} | "
             f"{r['MAE_backtest']:.0f} | {r['MAE_naive_sazonal_backtest']:.0f} | {r['motivo']} |"
         )
     print("\n".join(linhas))
@@ -275,7 +276,8 @@ def cmd_monitorizar(args) -> int:
         exemplos[alvo] = features.construir_exemplos(grade, grupos, alvo, ate=hoje + pd.Timedelta(days=1))
     if realizadas.empty:
         realizadas = pd.DataFrame(columns=["alvo", "dia", "hora", "lead", "y", *monitor.MODELOS_MONITOR])
-    relatorio = monitor.avaliar(realizadas, exemplos, metas, hoje)
+    ultimos = {alvo: registo.ultimo_treino(alvo) for alvo in metas}
+    relatorio = monitor.avaliar(realizadas, exemplos, metas, hoje, ultimos)
     relatorio["emissao"] = monitor.atrasos_emissao(previsoes)
     hist = monitor.historico_erro(realizadas) if len(realizadas) else pd.DataFrame()
     monitor.guardar(relatorio, hist)

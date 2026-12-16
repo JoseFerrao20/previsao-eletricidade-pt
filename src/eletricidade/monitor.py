@@ -1,10 +1,25 @@
 """Vigilância em produção: erro realizado das previsões emitidas e drift das features.
 
 Sinais (por alvo):
-  - degradação: MAE realizado dos últimos N dias / MAE de referência do backtest
-    do campeão > LIMIAR_DEGRADACAO;
+  - degradação: o erro subiu E o modelo perdeu vantagem sobre o naive sazonal.
+    Nos últimos N dias, (a) MAE realizado > LIMIAR_DEGRADACAO × MAE do backtest
+    do campeão e (b) o rácio MAE realizado / MAE do naive nas mesmas horas é mais
+    de LIMIAR_DEGRADACAO vezes o mesmo rácio no backtest;
   - pior do que o naive sazonal no mesmo período (com as mesmas horas);
-Qualquer um destes sinais -> alerta (issue no GitHub) e pedido de retreino.
+Qualquer um destes sinais -> alerta (issue no GitHub) e pedido de retreino, se o
+último treino desse alvo tiver pelo menos INTERVALO_RETREINO_ALERTA_DIAS dias.
+
+Porquê as duas condições: cada uma sozinha dá falsos alarmes. Numa semana
+difícil (feriados, pontes, meteorologia fora do normal) todos os modelos erram
+mais: o MAE absoluto sobe sem nada estar errado no modelo (consumo em dezembro
+de 2026: 1,49× o backtest, mas o naive piorou na mesma proporção). Numa semana
+fácil para o naive (vento constante), o rácio sobe com o erro absoluto baixo
+(eólica na mesma altura: 1,48× no rácio, 0,84× no MAE). Um modelo com um
+problema seu (meteorologia em falta, features partidas) falha nas duas.
+
+Porquê o intervalo mínimo: um retreino com os mesmos dados dá o mesmo modelo, e
+o alerta repete-se em todas as tentativas do workflow diário até a janela de
+7 dias passar. Sem limite, cada tentativa pedia (e gravava) mais um retreino.
 
 Avisos (não disparam retreino):
   - drift da meteorologia prevista: PSI dos últimos 14 dias face à mesma época
@@ -113,21 +128,38 @@ def historico_erro(realizadas: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(linhas)
 
 
+def dias_desde(momento: datetime | None, hoje: pd.Timestamp) -> int | None:
+    """Dias de calendário (Lisboa) entre ``momento`` e ``hoje``."""
+    if momento is None:
+        return None
+    local = pd.Timestamp(momento).tz_convert(config.FUSO).tz_localize(None).normalize()
+    return int((pd.Timestamp(hoje).normalize() - local).days)
+
+
 def avaliar(
     realizadas: pd.DataFrame,
     exemplos: dict[str, pd.DataFrame],
     metas: dict[str, dict],
     hoje: pd.Timestamp,
+    ultimos_treinos: dict[str, datetime | None] | None = None,
 ) -> dict:
-    """Relatório com sinais por alvo e a decisão de retreino."""
+    """Relatório com sinais por alvo e a decisão de retreino.
+
+    ``ultimos_treinos``: momento da última decisão de treino por alvo (do
+    ``historico.jsonl``); um alvo com sinais só pede retreino se esse treino tiver
+    pelo menos INTERVALO_RETREINO_ALERTA_DIAS dias.
+    """
     inicio = hoje - pd.Timedelta(days=config.JANELA_MONITOR_DIAS)
+    ultimos_treinos = ultimos_treinos or {}
     relatorio = {"gerado_em": datetime.now(UTC).isoformat(timespec="seconds"), "alvos": {}}
     for alvo, meta in metas.items():
         sinais: list[str] = []
         r = realizadas[(realizadas["alvo"] == alvo) & (realizadas["dia"] >= inicio)]
         r = r.dropna(subset=["previsao", "naive_sazonal"])
         info: dict = {"versao": meta.get("versao"), "n_horas": len(r)}
-        referencia = meta.get("metricas", {}).get("MAE_backtest")
+        ref = meta.get("metricas", {})
+        referencia = ref.get("MAE_backtest")
+        naive_referencia = ref.get("MAE_naive_sazonal_backtest")
         if len(r) >= 24:
             mae_m = metricas.mae(r["y"], r["previsao"])
             mae_n = metricas.mae(r["y"], r["naive_sazonal"])
@@ -135,7 +167,18 @@ def avaliar(
             if {"p10", "p90"} <= set(r.columns) and r["p10"].notna().any():
                 ri = r.dropna(subset=["p10", "p90"])
                 info["cobertura_80"] = float(100 * ((ri["y"] >= ri["p10"]) & (ri["y"] <= ri["p90"])).mean())
-            if referencia and mae_m / referencia > config.LIMIAR_DEGRADACAO:
+            if referencia and naive_referencia and mae_n > 0:
+                racio, racio_ref = mae_m / mae_n, referencia / naive_referencia
+                info.update({"racio_naive": racio, "racio_naive_referencia": racio_ref})
+                limite = config.LIMIAR_DEGRADACAO
+                if mae_m > limite * referencia and racio > limite * racio_ref:
+                    sinais.append(
+                        f"degradação: MAE {mae_m:.0f} MW = {mae_m / referencia:.2f}× a referência "
+                        f"({referencia:.0f}) e o erro passou de {100 * racio_ref:.0f} % para "
+                        f"{100 * racio:.0f} % do naive sazonal"
+                    )
+            elif referencia and mae_m / referencia > config.LIMIAR_DEGRADACAO:
+                # Versões antigas do registo sem o MAE do naive no backtest.
                 sinais.append(
                     f"degradação: MAE {mae_m:.0f} MW = {mae_m / referencia:.2f}× "
                     f"a referência ({referencia:.0f})"
@@ -154,9 +197,15 @@ def avaliar(
             if v > config.LIMIAR_PSI
         ]
         info["sinais"] = sinais
+        if sinais:
+            dias = dias_desde(ultimos_treinos.get(alvo), hoje)
+            info["dias_desde_treino"] = dias
+            info["retreinar"] = dias is None or dias >= config.INTERVALO_RETREINO_ALERTA_DIAS
+        else:
+            info["retreinar"] = False
         relatorio["alvos"][alvo] = info
     relatorio["alerta"] = any(a["sinais"] for a in relatorio["alvos"].values())
-    relatorio["retreinar"] = relatorio["alerta"]
+    relatorio["retreinar"] = any(a["retreinar"] for a in relatorio["alvos"].values())
     return relatorio
 
 
@@ -199,6 +248,11 @@ def markdown(relatorio: dict) -> str:
                 f"naive sazonal: {info['MAE_naive_sazonal']:.0f} MW · "
                 f"referência do backtest: {info['MAE_referencia'] or float('nan'):.0f} MW"
             )
+        if "racio_naive" in info:
+            linhas.append(
+                f"- erro face ao naive sazonal: {100 * info['racio_naive']:.0f} % "
+                f"(no backtest do campeão: {100 * info['racio_naive_referencia']:.0f} %)"
+            )
         if "cobertura_80" in info:
             linhas.append(f"- cobertura realizada do intervalo a 80 %: {info['cobertura_80']:.0f} %")
         linhas += [f"- {s}" for s in info["sinais"]] or ["- sem sinais de degradação"]
@@ -206,6 +260,16 @@ def markdown(relatorio: dict) -> str:
         linhas.append("")
     if relatorio["retreinar"]:
         linhas.append("O retreino foi pedido automaticamente.")
+    elif relatorio["alerta"]:
+        recentes = [
+            f"{alvo} há {info['dias_desde_treino']} dia(s)"
+            for alvo, info in relatorio["alvos"].items()
+            if info["sinais"]
+        ]
+        linhas.append(
+            f"Retreino não pedido: último treino de {', '.join(recentes)} "
+            f"(mínimo {config.INTERVALO_RETREINO_ALERTA_DIAS} dias entre retreinos por alerta)."
+        )
     return "\n".join(linhas)
 
 

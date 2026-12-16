@@ -1,6 +1,7 @@
 """Ciclo de produção completo sobre dados SINTÉTICOS (treino, promoção, previsão, monitor, painel)."""
 
 import json
+from datetime import UTC, datetime
 
 import numpy as np
 import pandas as pd
@@ -102,6 +103,95 @@ def test_degradacao_gera_alerta():
     sinais = rel["alvos"]["consumo"]["sinais"]
     assert rel["alerta"] and rel["retreinar"]
     assert any("degradação" in s for s in sinais) and any("naive" in s for s in sinais)
+
+
+def _realizadas(erro_modelo: float, erro_naive: float, dias: int = 7) -> pd.DataFrame:
+    datas = pd.date_range("2025-01-01", periods=dias)
+    return pd.DataFrame(
+        [
+            (d, h, 1, "consumo", 5000.0, 5000.0 + erro_modelo, 5000.0 + erro_naive)
+            for d in datas
+            for h in range(24)
+        ],
+        columns=["dia", "hora", "lead", "alvo", "y", "previsao", "naive_sazonal"],
+    )
+
+
+META_CONSUMO = {
+    "versao": "v",
+    "metricas": {"MAE_backtest": 144.0, "MAE_naive_sazonal_backtest": 286.0},
+    "perfil_features": {},
+}
+
+
+def test_semana_dificil_para_todos_nao_e_degradacao():
+    """Caso real (dez/2026, ponte e feriado): MAE 1,49× o backtest, mas o naive também piorou."""
+    rel = monitor.avaliar(_realizadas(215, 377), {}, {"consumo": META_CONSUMO}, pd.Timestamp("2025-01-08"))
+    info = rel["alvos"]["consumo"]
+    assert info["MAE_realizado"] / 144.0 > config.LIMIAR_DEGRADACAO  # a regra antiga dava alerta
+    assert not info["sinais"] and not rel["alerta"] and not rel["retreinar"]
+    assert info["racio_naive"] == pytest.approx(215 / 377)
+
+
+def test_semana_facil_para_o_naive_nao_e_degradacao():
+    """Eólica em dez/2026: rácio face ao naive 1,48× o do backtest, mas MAE abaixo da referência."""
+    meta = {"versao": "v", "metricas": {"MAE_backtest": 321.0, "MAE_naive_sazonal_backtest": 1555.0}}
+    linhas = _realizadas(270, 890).assign(alvo="eolica")
+    rel = monitor.avaliar(linhas, {}, {"eolica": meta}, pd.Timestamp("2025-01-08"))
+    info = rel["alvos"]["eolica"]
+    assert info["racio_naive"] / info["racio_naive_referencia"] > config.LIMIAR_DEGRADACAO
+    assert not info["sinais"] and not rel["alerta"]
+
+
+def test_perda_de_vantagem_sobre_o_naive_e_degradacao():
+    rel = monitor.avaliar(_realizadas(250, 300), {}, {"consumo": META_CONSUMO}, pd.Timestamp("2025-01-08"))
+    sinais = rel["alvos"]["consumo"]["sinais"]
+    assert len(sinais) == 1 and "degradação" in sinais[0] and "naive" in sinais[0]
+    assert rel["alerta"] and rel["retreinar"]
+
+
+def test_alerta_so_pede_retreino_se_o_ultimo_treino_nao_for_recente():
+    hoje = pd.Timestamp("2025-01-08")
+    pior = _realizadas(400, 300)  # pior do que o naive
+    metas = {"consumo": META_CONSUMO}
+    ontem = datetime(2025, 1, 7, 23, 45, tzinfo=UTC)
+    rel = monitor.avaliar(pior, {}, metas, hoje, {"consumo": ontem})
+    assert rel["alerta"] and not rel["retreinar"]
+    assert rel["alvos"]["consumo"]["dias_desde_treino"] == 1
+    assert "Retreino não pedido" in monitor.markdown(rel)
+
+    ha_tres_dias = datetime(2025, 1, 5, 3, 0, tzinfo=UTC)
+    assert monitor.avaliar(pior, {}, metas, hoje, {"consumo": ha_tres_dias})["retreinar"]
+    assert monitor.avaliar(pior, {}, metas, hoje, {"consumo": None})["retreinar"]
+
+
+def test_retreino_com_os_mesmos_dados_mantem_o_campeao(estado, horario_sintetico, monkeypatch):
+    # a versão tem resolução ao minuto; aqui os treinos seguem-se no mesmo minuto
+    nomes = iter(f"2025040{k}T0300-teste" for k in range(1, 9))
+    monkeypatch.setattr(registo, "nova_versao", lambda: next(nomes))
+    grade = features.para_grade_local(horario_sintetico)
+    passado = grade[pd.to_datetime(grade.index.get_level_values("dia")) < pd.Timestamp("2025-04-01")]
+    ex = features.construir_exemplos(passado, None, "consumo")
+    primeiro = producao.treinar_e_promover("consumo", ex, semanas_gate=2)
+    if not primeiro["promovido"]:
+        registo.promover("consumo", primeiro["versao"], "teste")
+    versoes = sorted(p.name for p in (config.REGISTO / "consumo").iterdir())
+
+    segundo = producao.treinar_e_promover("consumo", ex, semanas_gate=2)
+    assert segundo["mantido"] and not segundo["promovido"]
+    assert segundo["versao"] == primeiro["versao"] == registo.campeoes()["consumo"]
+    assert segundo["MAE_backtest"] == pytest.approx(primeiro["MAE_backtest"])
+    assert sorted(p.name for p in (config.REGISTO / "consumo").iterdir()) == versoes  # nada gravado
+    ultima = json.loads((config.REGISTO / "historico.jsonl").read_text(encoding="utf-8").splitlines()[-1])
+    assert ultima["decisao"] == "mantido"
+    assert registo.ultimo_treino("consumo") is not None
+
+    # um dia de dados novos: há candidato outra vez
+    mais = grade[pd.to_datetime(grade.index.get_level_values("dia")) < pd.Timestamp("2025-04-02")]
+    terceiro = producao.treinar_e_promover(
+        "consumo", features.construir_exemplos(mais, None, "consumo"), semanas_gate=2
+    )
+    assert not terceiro["mantido"] and terceiro["versao"] != primeiro["versao"]
 
 
 def _exemplos_meteo(dias: pd.DatetimeIndex, valores: np.ndarray) -> pd.DataFrame:

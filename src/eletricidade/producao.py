@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 from pathlib import Path
 
@@ -29,6 +30,31 @@ def exemplos(alvo: str, grade=None, grupos=None, ate: pd.Timestamp | None = None
     return features.construir_exemplos(grade, grupos, alvo, ate=ate)
 
 
+def _campeao_com_o_mesmo_treino(alvo: str, treino: pd.DataFrame, semanas_gate: int, raiz) -> dict | None:
+    """Meta do campeão se ele já foi treinado com estes dados, este código e estes parâmetros.
+
+    Nesse caso o candidato seria o mesmo modelo (a seed é fixa): treiná-lo outra vez só
+    gasta tempo e espaço no registo, e promovê-lo só muda o nome da versão.
+    """
+    meta = registo.meta_campeao(alvo, raiz)
+    if meta is None:
+        return None
+    parametros = json.loads(json.dumps(ModeloLGBM(alvo).parametros))
+    igual = (
+        meta.get("commit") == registo._commit()
+        and meta.get("treino")
+        == {
+            "dia_inicio": str(treino["dia"].min().date()),
+            "dia_fim": str(treino["dia"].max().date()),
+            "linhas": len(treino),
+        }
+        and meta.get("parametros") == parametros
+        and meta.get("colunas") == features.colunas_features(treino)
+        and meta.get("metricas", {}).get("semanas_gate") == semanas_gate
+    )
+    return meta if igual else None
+
+
 def treinar_e_promover(alvo: str, ex: pd.DataFrame, semanas_gate: int = 4, raiz: Path | None = None) -> dict:
     """Treina um candidato e promove-o só se passar a regra.
 
@@ -39,7 +65,28 @@ def treinar_e_promover(alvo: str, ex: pd.DataFrame, semanas_gate: int = 4, raiz:
          candidato não pode exceder TOLERANCIA_PROMOCAO × o MAE realizado do campeão,
          nas mesmas horas.
     Se passar, o candidato é retreinado com todos os dados e passa a campeão.
+    Se o campeão já foi treinado com os mesmos dados, código e parâmetros, não há
+    candidato: a decisão fica registada como "mantido" e nenhuma versão é gravada.
     """
+    treino = ex.dropna(subset=["y"])
+    if meta := _campeao_com_o_mesmo_treino(alvo, treino, semanas_gate, raiz):
+        motivo = f"campeão já treinado com os mesmos dados (até {meta['treino']['dia_fim']}) e o mesmo código"
+        registo.registar_decisao(alvo, meta["versao"], "mantido", motivo, raiz)
+        log.info("%s: %s mantido (%s)", alvo, meta["versao"], motivo)
+        m = meta["metricas"]
+        return {
+            "alvo": alvo,
+            "versao": meta["versao"],
+            "promovido": False,
+            "mantido": True,
+            "motivo": motivo,
+            "MAE_backtest": m["MAE_backtest"],
+            "MAE_backtest_por_lead": m.get("MAE_backtest_por_lead"),
+            "MAE_naive_sazonal_backtest": m["MAE_naive_sazonal_backtest"],
+            "MAE_campeao_realizado": m.get("MAE_campeao_realizado"),
+            "semanas_gate": semanas_gate,
+        }
+
     bt = backtest.correr(ex, alvo, n_semanas=semanas_gate)
     bt = bt.dropna(subset=["y", "lightgbm", "naive_sazonal"])
     mae_cand = metricas.mae(bt["y"], bt["lightgbm"])
@@ -65,7 +112,6 @@ def treinar_e_promover(alvo: str, ex: pd.DataFrame, semanas_gate: int = 4, raiz:
                         f"({mae_cand_comum:.0f} vs {mae_campeao:.0f} MW)"
                     )
 
-    treino = ex.dropna(subset=["y"])
     modelo = ModeloLGBM(alvo).treinar(treino)
     resumo = {
         "MAE_backtest": mae_cand,
@@ -87,6 +133,7 @@ def treinar_e_promover(alvo: str, ex: pd.DataFrame, semanas_gate: int = 4, raiz:
         "alvo": alvo,
         "versao": versao,
         "promovido": motivo_rejeicao is None,
+        "mantido": False,
         "motivo": motivo_rejeicao or "ok",
         **resumo,
     }
