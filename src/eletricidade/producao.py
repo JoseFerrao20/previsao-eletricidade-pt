@@ -172,6 +172,7 @@ def prever(origem: pd.Timestamp, grade=None, grupos=None, raiz: Path | None = No
             raise RuntimeError(f"{alvo}: esperava {24 * config.DIAS_HORIZONTE} linhas, tenho {len(ex)}")
         bloco = ex[["origem", "dia", "hora", "lead"]].copy()
         bloco["alvo"] = alvo
+        bloco["dia_util"] = intervalos.dia_util(ex)
         bloco["versao"] = meta["versao"]
         bloco["previsao"] = modelo.prever(ex)
         if getattr(modelo, "quantis", None):  # versões anteriores do registo não têm intervalos

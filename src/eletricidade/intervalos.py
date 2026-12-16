@@ -13,16 +13,18 @@ com as últimas JANELA_SEMANAS semanas: a calibração acompanha mudanças lenta
 No backtest, cada semana é calibrada só com semanas anteriores; em produção,
 com as semanas mais recentes do último backtest.
 
-Variante "escalada" (CQR normalizado): os erros são medidos em unidades da
-largura crua do intervalo, w = P90 - P10, e o deslocamento é c × w:
+Correção de amostra finita (variantes "exata" e "tipo_dia"): o conformal só
+garante a cobertura se o quantil for o de nível ⌈(n+1)·0,9⌉/n dos n erros, e
+não o quantil 0,9 empírico. Com n = 84 (12 semanas × 7 dias, por hora), o
+empírico deixa de fora cerca de 11 % de cada lado em vez de 10 %, o que dá
+~78 % de cobertura em vez de 80 %; com menos erros, pior.
 
-    c_baixo = Q_0.9((P10 - y) / w)      novo P10 = P10 - c_baixo × w
-    c_alto  = Q_0.9((y - P90) / w)      novo P90 = P90 + c_alto × w
-
-Os quantis do LightGBM alargam quando o modelo sabe que a hora é difícil
-(frio, feriados); com a variante aditiva, o deslocamento em MW é o mesmo numa
-hora fácil e numa difícil, e as semanas de calibração (as 12 anteriores) podem
-ser de outra estação.
+Variante "tipo_dia" (conformal Mondrian, com a correção): os deslocamentos são calculados em
+separado para dias úteis e não úteis (fim de semana, feriado ou ponte, que se
+conhecem na emissão). No backtest de 52 semanas, a aditiva dava 82 % de
+cobertura no consumo em dias úteis e 70–76 % nos outros: um só deslocamento por
+hora fica largo de mais num caso e estreito de mais no outro. Só faz sentido no
+consumo; o vento e o sol não dependem do calendário.
 """
 
 from __future__ import annotations
@@ -35,34 +37,37 @@ from .modelos import QUANTIS
 JANELA_SEMANAS = 12
 MIN_SEMANAS = 4
 NIVEL = 1 - QUANTIS[0]  # 0,9: cada lado deixa 10 % de fora
-METODOS = ("aditiva", "escalada")
+METODOS = ("aditiva", "exata", "tipo_dia")
 METODO = "aditiva"  # o usado em produção e na tabela principal do backtest
-LARGURA_MIN = 1.0  # MW: evita dividir por zero (solar à noite)
+CHAVES = ["alvo", "lead", "hora"]
 
 
-def _escala(baixo, alto, metodo: str) -> np.ndarray:
-    baixo, alto = np.asarray(baixo, dtype=float), np.asarray(alto, dtype=float)
-    if metodo == "aditiva":
-        return np.ones(baixo.shape)
-    if metodo == "escalada":
-        return np.maximum(alto - baixo, LARGURA_MIN)
-    raise ValueError(f"Método de calibração desconhecido: {metodo}")
+def dia_util(exemplos: pd.DataFrame) -> np.ndarray:
+    """1 nos dias úteis, 0 em fins de semana, feriados e pontes (calendário da emissão)."""
+    nao_util = (exemplos["fim_de_semana"] == 1) | (exemplos["feriado"] == 1) | (exemplos["ponte"] == 1)
+    return (~nao_util).astype(int).to_numpy()
+
+
+def _quantil(e: pd.Series) -> float:
+    return float(np.quantile(e, NIVEL))
+
+
+def _quantil_exato(e: pd.Series) -> float:
+    """Quantil conformal: o ⌈(n+1)·NIVEL⌉-ésimo menor erro (garante NIVEL se os erros forem permutáveis)."""
+    n = len(e)
+    return float(np.quantile(e, min(1.0, np.ceil((n + 1) * NIVEL) / n), method="higher"))
 
 
 def ajustes(previsoes: pd.DataFrame, metodo: str | None = None) -> pd.DataFrame:
-    """Deslocamentos por (alvo, lead, hora) a partir de previsões fora da amostra com y."""
+    """Deslocamentos por (alvo, lead, hora[, dia_util]) a partir de previsões fora da amostra com y."""
     metodo = metodo or METODO
+    if metodo not in METODOS:
+        raise ValueError(f"Método de calibração desconhecido: {metodo}")
+    chaves = CHAVES + (["dia_util"] if metodo == "tipo_dia" else [])
     d = previsoes.dropna(subset=["y", "lightgbm_p10", "lightgbm_p90"])
-    w = _escala(d["lightgbm_p10"], d["lightgbm_p90"], metodo)
-    d = d.assign(e_baixo=(d["lightgbm_p10"] - d["y"]) / w, e_alto=(d["y"] - d["lightgbm_p90"]) / w)
-    tabela = (
-        d.groupby(["alvo", "lead", "hora"])
-        .agg(
-            c_baixo=("e_baixo", lambda e: np.quantile(e, NIVEL)),
-            c_alto=("e_alto", lambda e: np.quantile(e, NIVEL)),
-        )
-        .reset_index()
-    )
+    d = d.assign(e_baixo=d["lightgbm_p10"] - d["y"], e_alto=d["y"] - d["lightgbm_p90"])
+    q = _quantil if metodo == "aditiva" else _quantil_exato
+    tabela = d.groupby(chaves).agg(c_baixo=("e_baixo", q), c_alto=("e_alto", q)).reset_index()
     tabela["metodo"] = metodo
     return tabela
 
@@ -70,18 +75,27 @@ def ajustes(previsoes: pd.DataFrame, metodo: str | None = None) -> pd.DataFrame:
 def aplicar(
     bloco: pd.DataFrame, tabela: pd.DataFrame, centro: str, baixo: str, alto: str
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Limites calibrados para as linhas de ``bloco`` (colunas alvo, lead, hora).
+    """Limites calibrados para as linhas de ``bloco`` (colunas alvo, lead, hora[, dia_util]).
 
-    O método vem da própria tabela (coluna ``metodo``); tabelas antigas, sem ela,
-    são aditivas.
+    Uma tabela pode misturar métodos por alvo: as linhas com ``dia_util`` vazio
+    (aditiva, ou tabelas antigas sem a coluna) valem para todos os dias.
     """
-    metodo = str(tabela["metodo"].iloc[0]) if "metodo" in tabela and len(tabela) else "aditiva"
-    m = bloco[["alvo", "lead", "hora"]].merge(
-        tabela.drop(columns="metodo", errors="ignore"), on=["alvo", "lead", "hora"], how="left"
-    )
-    w = _escala(bloco[baixo], bloco[alto], metodo)
-    novo_b = bloco[baixo].to_numpy() - m["c_baixo"].to_numpy() * w
-    novo_a = bloco[alto].to_numpy() + m["c_alto"].to_numpy() * w
+    tab = tabela.drop(columns="metodo", errors="ignore")
+    if "dia_util" not in tab:
+        tab = tab.assign(dia_util=np.nan)
+    geral = tab[tab["dia_util"].isna()].drop(columns="dia_util")
+    m = bloco[CHAVES].merge(geral, on=CHAVES, how="left")
+    especificas = tab[tab["dia_util"].notna()]
+    if not especificas.empty:
+        if "dia_util" not in bloco:
+            raise ValueError("A calibração por tipo de dia precisa da coluna dia_util nas previsões")
+        por_dia = bloco[[*CHAVES, "dia_util"]].merge(
+            especificas.astype({"dia_util": int}), on=[*CHAVES, "dia_util"], how="left"
+        )
+        for c in ("c_baixo", "c_alto"):
+            m[c] = por_dia[c].combine_first(m[c])
+    novo_b = bloco[baixo].to_numpy() - m["c_baixo"].to_numpy()
+    novo_a = bloco[alto].to_numpy() + m["c_alto"].to_numpy()
     c = bloco[centro].to_numpy()
     novo_b, novo_a = np.minimum(novo_b, c), np.maximum(novo_a, c)
     producao = bloco["alvo"].isin(["eolica", "solar"]).to_numpy()
@@ -92,7 +106,11 @@ def aplicar(
 
 
 # Colunas de cada variante nas previsões do backtest (a principal é a de METODO).
-COLUNAS = {"aditiva": ("lightgbm_p10c", "lightgbm_p90c"), "escalada": ("lightgbm_p10e", "lightgbm_p90e")}
+COLUNAS = {
+    "aditiva": ("lightgbm_p10c", "lightgbm_p90c"),
+    "exata": ("lightgbm_p10x", "lightgbm_p90x"),
+    "tipo_dia": ("lightgbm_p10t", "lightgbm_p90t"),
+}
 
 
 def calibrar_backtest(previsoes: pd.DataFrame, metodo: str | None = None) -> pd.DataFrame:

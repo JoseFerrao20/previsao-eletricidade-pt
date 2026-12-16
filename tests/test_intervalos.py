@@ -2,6 +2,7 @@
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from eletricidade import backtest, intervalos
 
@@ -64,57 +65,91 @@ def test_producao_aplica_a_calibracao_do_ultimo_backtest(tmp_path):
     assert not producao.calibrar_intervalos(prev, pasta=tmp_path / "nada")["intervalo_calibrado"].any()
 
 
-def _heteroscedasticas(n_semanas=20, seed=1):
-    """Metade das horas são difíceis (erro 4× maior) e o quantil cru já é 4× mais largo nelas."""
+def _fds_mais_dificil(n_semanas=20, seed=1):
+    """Fins de semana com erro 3× maior; os quantis crus não sabem disso."""
     rng = np.random.default_rng(seed)
     df = _previsoes(n_semanas=n_semanas, seed=seed)
-    dificil = rng.random(len(df)) < 0.5
-    escala = np.where(dificil, 4.0, 1.0)
+    df["fim_de_semana"] = (df["dia"].dt.day_of_week >= 5).astype(int)
+    df["feriado"] = df["ponte"] = 0
+    df["dia_util"] = intervalos.dia_util(df)
+    escala = np.where(df["dia_util"] == 1, 1.0, 3.0)
     df["y"] = 5000 + rng.normal(0, 100, len(df)) * escala
-    df["lightgbm_p10"] = df["lightgbm"] - 50 * escala
-    df["lightgbm_p90"] = df["lightgbm"] + 50 * escala
-    df["dificil"] = dificil
     return df
 
 
-def test_escalada_acompanha_a_dificuldade_da_hora():
-    df = intervalos.calibrar_backtest(_heteroscedasticas(), "escalada")
-    df = intervalos.calibrar_backtest(df, "aditiva")
-    df = df.dropna(subset=["lightgbm_p10c", "lightgbm_p10e"])
-
-    def cobertura(g, b, a):
-        return ((g["y"] >= g[b]) & (g["y"] <= g[a])).mean()
-
-    for dificil in (True, False):
-        g = df[df["dificil"] == dificil]
-        assert abs(cobertura(g, "lightgbm_p10e", "lightgbm_p90e") - 0.8) < 0.05
-    # a aditiva acerta na média mas falha nos dois grupos
-    assert cobertura(df[df["dificil"]], "lightgbm_p10c", "lightgbm_p90c") < 0.7
-    assert cobertura(df[~df["dificil"]], "lightgbm_p10c", "lightgbm_p90c") > 0.9
+def _cobertura(g, b, a):
+    return ((g["y"] >= g[b]) & (g["y"] <= g[a])).mean()
 
 
-def test_tabela_guarda_o_metodo_e_tabelas_antigas_sao_aditivas():
-    bt = _previsoes()
-    escalada = intervalos.ajustes(bt, "escalada")
-    assert (escalada["metodo"] == "escalada").all()
+def test_tipo_dia_calibra_uteis_e_fins_de_semana_em_separado():
+    df = intervalos.calibrar_backtest(_fds_mais_dificil())
+    df = intervalos.calibrar_backtest(df, "tipo_dia").dropna(subset=["lightgbm_p10c", "lightgbm_p10t"])
+    for util in (0, 1):
+        g = df[df["dia_util"] == util]
+        assert 0.78 < _cobertura(g, "lightgbm_p10t", "lightgbm_p90t") < 0.9
+    # a aditiva acerta perto da média mas falha nos dois grupos
+    assert _cobertura(df[df["dia_util"] == 0], "lightgbm_p10c", "lightgbm_p90c") < 0.65
+    assert _cobertura(df[df["dia_util"] == 1], "lightgbm_p10c", "lightgbm_p90c") > 0.87
+
+
+def test_dia_util_vem_do_calendario():
+    ex = pd.DataFrame({"fim_de_semana": [0, 1, 0, 0], "feriado": [0, 0, 1, 0], "ponte": [0, 0, 0, 1]})
+    assert intervalos.dia_util(ex).tolist() == [1, 0, 0, 0]
+
+
+def test_tabela_mista_por_alvo_e_tabelas_antigas():
     bloco = pd.DataFrame(
-        {"alvo": "consumo", "lead": 1, "hora": [0], "previsao": 5000.0, "p10": 4900.0, "p90": 5100.0}
+        {
+            "alvo": ["consumo", "consumo", "eolica"],
+            "lead": 1,
+            "hora": 0,
+            "dia_util": [1, 0, 0],
+            "previsao": 5000.0,
+            "p10": 4900.0,
+            "p90": 5100.0,
+        }
     )
     antiga = pd.DataFrame(
-        {"alvo": ["consumo"], "lead": [1], "hora": [0], "c_baixo": [10.0], "c_alto": [20.0]}
+        {"alvo": ["consumo", "eolica"], "lead": 1, "hora": 0, "c_baixo": [10.0, 5.0], "c_alto": [20.0, 5.0]}
     )
     b, a = intervalos.aplicar(bloco, antiga, "previsao", "p10", "p90")
-    assert (b[0], a[0]) == (4890.0, 5120.0)
-    b, a = intervalos.aplicar(bloco, antiga.assign(metodo="escalada"), "previsao", "p10", "p90")
-    assert (b[0], a[0]) == (4900.0 - 10 * 200, 5100.0 + 20 * 200)
+    assert b.tolist() == [4890.0, 4890.0, 4895.0] and a.tolist() == [5120.0, 5120.0, 5105.0]
+    consumo = pd.DataFrame(
+        {
+            "alvo": "consumo",
+            "lead": 1,
+            "hora": 0,
+            "dia_util": [1, 0],
+            "c_baixo": [10.0, 50.0],
+            "c_alto": [20.0, 80.0],
+            "metodo": "tipo_dia",
+        }  # fmt: skip
+    )
+    eolica = antiga[antiga["alvo"] == "eolica"].assign(metodo="aditiva")
+    b, a = intervalos.aplicar(bloco, pd.concat([consumo, eolica]), "previsao", "p10", "p90")
+    assert b.tolist() == [4890.0, 4850.0, 4895.0] and a.tolist() == [5120.0, 5180.0, 5105.0]
+    with pytest.raises(ValueError, match="dia_util"):
+        intervalos.aplicar(bloco.drop(columns="dia_util"), consumo, "previsao", "p10", "p90")
 
 
 def test_cobertura_por_segmento_compara_variantes_nas_mesmas_linhas():
-    df = intervalos.calibrar_backtest(intervalos.calibrar_backtest(_previsoes()), "escalada")
-    juntas = df.assign(estacao="inverno", tipo_dia=np.where(df["dia"].dt.day_of_week >= 5, "fds", "útil"))
-    t = intervalos.por_segmento(
-        juntas, {"aditiva": intervalos.COLUNAS["aditiva"], "escalada": intervalos.COLUNAS["escalada"]}
-    )
+    df = _fds_mais_dificil()
+    for metodo in intervalos.METODOS:
+        df = intervalos.calibrar_backtest(df, metodo)
+    juntas = df.assign(estacao="inverno", tipo_dia=np.where(df["dia_util"] == 1, "útil", "fds"))
+    t = intervalos.por_segmento(juntas, {m: intervalos.COLUNAS[m] for m in intervalos.METODOS})
     assert set(t["dimensao"]) == {"mes", "estacao", "tipo_dia"}
-    assert set(t["variante"]) == {"aditiva", "escalada"}
+    assert set(t["variante"]) == set(intervalos.METODOS)
     assert t.groupby(["dimensao", "segmento"])["n"].nunique().eq(1).all()
+
+
+def test_quantil_exato_corrige_a_amostra_finita():
+    """Com erros permutáveis, o quantil empírico fica aquém de 90 % por lado; o exato não."""
+    rng = np.random.default_rng(3)
+    n, ensaios = 24, 20_000
+    calib = rng.normal(size=(ensaios, n))
+    novo = rng.normal(size=ensaios)
+    empirico = np.mean([novo[i] <= intervalos._quantil(calib[i]) for i in range(ensaios)])
+    exato = np.mean([novo[i] <= intervalos._quantil_exato(calib[i]) for i in range(ensaios)])
+    assert empirico < 0.885 and exato >= 0.9 - 0.005
+    assert intervalos._quantil_exato(pd.Series(range(1, 9))) == 8  # ⌈9·0,9⌉ = 9 > 8: o máximo
