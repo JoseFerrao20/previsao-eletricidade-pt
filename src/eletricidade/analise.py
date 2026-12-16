@@ -146,3 +146,31 @@ def markdown(tabela: pd.DataFrame) -> str:
             )
         blocos.append("\n".join(linhas))
     return "\n\n".join(blocos)
+
+
+def vies(juntas: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Viés da previsão central (real − previsto) por mês do calendário e, em dezembro e
+    janeiro, dia a dia (com o tipo de dia e a temperatura prevista média).
+
+    Um viés persistente de um só lado não se corrige com intervalos: é a previsão
+    central que falha nesse período.
+    """
+    j = juntas.dropna(subset=["y", "lightgbm", "naive_sazonal"]).copy()
+    j["erro"] = j["y"] - j["lightgbm"]
+    j["dia"] = pd.to_datetime(j["dia"])
+    j["ano_mes"] = j["dia"].dt.strftime("%Y-%m")
+    agg = {
+        "horas": ("erro", "size"),
+        "vies": ("erro", "mean"),
+        "MAE_lightgbm": ("erro", lambda e: float(np.mean(np.abs(e)))),
+        "MAE_naive_sazonal": ("erro_naive", lambda e: float(np.mean(np.abs(e)))),
+        "y_medio": ("y", "mean"),
+    }
+    j["erro_naive"] = j["y"] - j["naive_sazonal"]
+    mensal = j.groupby(["alvo", "lead", "ano_mes"]).agg(**agg).reset_index()
+    inverno = j[j["dia"].dt.month.isin([12, 1])]
+    extra = {"tipo_dia": ("tipo_dia", "first")}
+    if "populacao__temperature_2m" in inverno:
+        extra["temperatura"] = ("populacao__temperature_2m", "mean")
+    diario = inverno.groupby(["alvo", "lead", "dia"]).agg(**agg, **extra).reset_index()
+    return mensal, diario

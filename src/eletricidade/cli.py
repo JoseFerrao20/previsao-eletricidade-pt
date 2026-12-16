@@ -149,6 +149,9 @@ def cmd_backtest(args) -> int:
     )
     (config.ARTEFACTOS / "intervalos.md").write_text(texto_intervalos + "\n", encoding="utf-8")
     _resumo_github("## Intervalos de previsão\n\n" + texto_intervalos)
+    mensal, diario = analise.vies(analise.juntar(previsoes[previsoes["alvo"] == "consumo"], ex))
+    mensal.round(1).to_csv(config.ARTEFACTOS / "backtest_vies_mensal.csv", index=False)
+    diario.round(1).to_csv(config.ARTEFACTOS / "backtest_vies_dez_jan.csv", index=False)
     segmentos = analise.tabela_completa(previsoes, ex)
     segmentos.to_csv(config.ARTEFACTOS / "backtest_segmentos.csv", index=False)
     texto_analise = (

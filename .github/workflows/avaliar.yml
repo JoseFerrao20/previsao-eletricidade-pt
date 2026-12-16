@@ -58,7 +58,8 @@ jobs:
       - name: Tabelas no log (para quem não pode descarregar artefactos)
         run: |
           for f in artefactos/*.md artefactos/backtest_resumo.csv artefactos/backtest_por_lead.csv \
-                   artefactos/backtest_segmentos.csv artefactos/backtest_intervalos.csv; do
+                   artefactos/backtest_segmentos.csv artefactos/backtest_intervalos.csv \
+                   artefactos/backtest_vies_mensal.csv artefactos/backtest_vies_dez_jan.csv; do
             if [ -f "$f" ]; then echo "=== $f"; cat "$f"; fi
           done
 
