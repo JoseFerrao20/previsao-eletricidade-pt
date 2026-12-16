@@ -2,22 +2,18 @@ name: diario
 
 # Ingestão incremental, previsão a 48 h, monitor (alertas + pedido de retreino) e painel.
 #
-# O agendamento do GitHub Actions não é pontual: o cron das 01:10 UTC chegou a
-# arrancar às 07:54. Por isso há várias tentativas na madrugada (minutos fora da
-# hora certa, que são os mais congestionados). A primeira a correr emite a previsão;
-# as seguintes só atualizam dados, monitor e painel (a previsão não é reemitida).
-# Todas depois da meia-noite de Lisboa (UTC+0 no inverno, UTC+1 no verão).
+# O agendamento do GitHub Actions não é pontual: em dezembro de 2026 os crons da
+# madrugada arrancavam 8 a 20 h depois da hora marcada, e a previsão saía a meio
+# da tarde. Mudar as horas não resolve, porque o atraso é do agendador. Por isso
+# há um cron por hora (minuto fora da hora certa): os atrasos de crons seguidos
+# são parecidos, e assim há uma execução mais ou menos de hora a hora, seja qual
+# for o atraso. O job "verificar" (segundos, sem dependências) termina logo se a
+# previsão de hoje (Lisboa) já está no branch estado; só a primeira execução
+# depois da meia-noite faz o trabalho todo.
 on:
   schedule:
-    - cron: "23 0 * * *"
-    - cron: "47 1 * * *"
-    - cron: "13 3 * * *"
-    - cron: "41 5 * * *"
+    - cron: "17 * * * *"
   workflow_dispatch:
-
-concurrency:
-  group: estado
-  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -27,9 +23,37 @@ permissions:
   id-token: write
 
 jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      correr: ${{ steps.v.outputs.correr }}
+    steps:
+      - id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENTO: ${{ github.event_name }}
+        run: |
+          hoje=$(TZ=Europe/Lisbon date +%F)
+          if [ "$EVENTO" = "workflow_dispatch" ]; then
+            correr=true
+          elif gh api "repos/$GITHUB_REPOSITORY/contents/previsoes/$hoje.parquet?ref=estado" --jq .sha >/dev/null 2>&1; then
+            echo "Previsão de $hoje já emitida: nada a fazer."
+            correr=false
+          else
+            echo "Previsão de $hoje ainda não emitida."
+            correr=true
+          fi
+          echo "correr=$correr" >> "$GITHUB_OUTPUT"
+
   diario:
+    needs: verificar
+    if: needs.verificar.outputs.correr == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 180
+    concurrency:
+      group: estado
+      cancel-in-progress: false
     outputs:
       alerta: ${{ steps.monitor.outputs.alerta }}
     steps:
@@ -66,12 +90,13 @@ jobs:
             uv run eletricidade treinar
           fi
 
+      # Com D-1 incompleto na REN, espera pela execução seguinte até às 06:00 de Lisboa
+      # (config.HORA_LIMITE_EMISSAO); depois disso, ou à mão, emite com o que houver.
       - name: Previsão a 48 h
         env:
-          # Na última tentativa da madrugada (ou à mão) emite mesmo com D-1 incompleto.
-          ULTIMA: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '41 5 * * *' }}
+          MANUAL: ${{ github.event_name == 'workflow_dispatch' }}
         run: |
-          if [ "$ULTIMA" = "true" ]; then
+          if [ "$MANUAL" = "true" ]; then
             uv run eletricidade prever --aceitar-incompleto
           else
             uv run eletricidade prever

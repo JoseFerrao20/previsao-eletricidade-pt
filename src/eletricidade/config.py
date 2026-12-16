@@ -24,6 +24,10 @@ REGISTO = ESTADO / "registo"
 DIR_PREVISOES = ESTADO / "previsoes"
 DIR_MONITOR = ESTADO / "monitor"
 
+# Emissão: até esta hora de Lisboa, a previsão espera pelo dia anterior completo na
+# REN; a partir dela, emite com o que houver (ver cli.cmd_prever).
+HORA_LIMITE_EMISSAO = 6
+
 # Monitor: limiares de alerta.
 JANELA_MONITOR_DIAS = 7
 # Degradação: MAE realizado > LIMIAR × MAE do backtest do campeão E rácio face ao
