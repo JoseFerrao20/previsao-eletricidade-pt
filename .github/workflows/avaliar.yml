@@ -16,6 +16,9 @@ on:
       lags_calendario:
         description: Tipo de dia dos lags no consumo (passo 12) - 1 liga, 0 desliga
         default: "1"
+      natal:
+        description: Natal no consumo (passo 13) - 0 como antes, dias ou peso
+        default: "0"
       ultima_semana:
         description: Segunda-feira da última semana de teste (vazio = a mais recente)
         default: ""
@@ -30,6 +33,7 @@ jobs:
     env:
       ELETRICIDADE_REGRA_METEO: ${{ inputs.regra_meteo }}
       ELETRICIDADE_LAGS_CALENDARIO: ${{ inputs.lags_calendario }}
+      ELETRICIDADE_NATAL: ${{ inputs.natal }}
     steps:
       - uses: actions/checkout@v5
       - uses: astral-sh/setup-uv@v7

@@ -170,6 +170,8 @@ def construir_exemplos(
         exemplos = exemplos.join(calendario.features_calendario_consumo(exemplos["dia"]))
     if alvo == "consumo" and config.LAGS_CALENDARIO:
         exemplos = exemplos.join(calendario.features_lags_consumo(exemplos["dia"], exemplos["origem"]))
+    if alvo == "consumo" and config.NATAL != "0":
+        exemplos["dias_para_natal"] = calendario.dias_para_natal(exemplos["dia"])
     # Descarta só o aquecimento inicial (janelas de 30 dias incompletas). Linhas
     # posteriores com lags em falta ficam: o LightGBM lida com NaN e o backtest
     # avalia todos os modelos apenas nas linhas em que todos têm previsão.

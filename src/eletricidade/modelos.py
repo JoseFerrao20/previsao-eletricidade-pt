@@ -64,6 +64,21 @@ def prever_referencia(exemplos: pd.DataFrame, nome: str) -> np.ndarray:
     return exemplos[REFERENCIAS[nome]].to_numpy(dtype=float)
 
 
+DIAS_COM_PESO_NATAL = (-1, 0, 1)  # 24, 25 e 26/12
+
+
+def pesos_treino(alvo: str, treino: pd.DataFrame) -> np.ndarray | None:
+    """Pesos das linhas de treino: None (todas iguais), salvo o Natal no consumo (passo 13).
+
+    Com ``ELETRICIDADE_NATAL=peso``, as horas de 24, 25 e 26/12 contam PESO_NATAL vezes:
+    são 72 horas por ano no meio de milhares e, com peso 1, quase não mexem nas árvores.
+    """
+    if alvo != "consumo" or config.NATAL != "peso" or "dias_para_natal" not in treino:
+        return None
+    natal = treino["dias_para_natal"].isin(DIAS_COM_PESO_NATAL).to_numpy()
+    return np.where(natal, config.PESO_NATAL, 1.0)
+
+
 @dataclass
 class ModeloLGBM:
     alvo: str
@@ -82,9 +97,13 @@ class ModeloLGBM:
             raise ValueError(f"{self.alvo}: sem dados de treino")
         self.colunas = features.colunas_features(treino)
         x, y = features.matriz_x(treino, self.colunas), treino["y"].to_numpy()
-        self.modelo = lgb.LGBMRegressor(**self.parametros).fit(x, y)
+        w = pesos_treino(self.alvo, treino)
+        self.modelo = lgb.LGBMRegressor(**self.parametros).fit(x, y, sample_weight=w)
         self.quantis = (
-            {a: lgb.LGBMRegressor(**_parametros_quantil(self.parametros, a)).fit(x, y) for a in QUANTIS}
+            {
+                a: lgb.LGBMRegressor(**_parametros_quantil(self.parametros, a)).fit(x, y, sample_weight=w)
+                for a in QUANTIS
+            }
             if intervalos
             else {}
         )
