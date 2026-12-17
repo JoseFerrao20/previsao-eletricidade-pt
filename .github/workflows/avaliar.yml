@@ -17,8 +17,8 @@ on:
         description: Tipo de dia dos lags no consumo (passo 12) - 1 liga, 0 desliga
         default: "1"
       natal:
-        description: Natal no consumo (passo 13) - 0 como antes, dias ou peso
-        default: "0"
+        description: Natal no consumo (passo 13) - peso (adotado), dias ou 0 (como antes)
+        default: peso
       ultima_semana:
         description: Segunda-feira da última semana de teste (vazio = a mais recente)
         default: ""
