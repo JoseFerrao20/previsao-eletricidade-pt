@@ -116,7 +116,7 @@ Backtest semana a semana: 52 semanas de teste, de 2025-12-15 a 2026-12-13; horiz
 
 | Alvo | Modelo | MAE (MW) | MAPE | sMAPE | Skill vs. naive sazonal |
 |------|--------|---------:|-----:|------:|------------------------:|
-| consumo | **LightGBM** | 180 | 2.9% | 2.9% | +48.5% |
+| consumo | **LightGBM** | 178 | 2.8% | 2.8% | +48.8% |
 | consumo | Naive sazonal (7 dias) | 349 | 5.5% | 5.5% | +0.0% |
 | consumo | Média da semana anterior | 464 | 7.6% | 7.4% | -33.1% |
 | consumo | Persistência (D-1) | 555 | 9.0% | 9.0% | -59.2% |
@@ -165,21 +165,21 @@ MAE (MW) por segmento nas mesmas 52 semanas, horizontes D e D+1 agregados. *Melh
 
 | Segmento | | Previsões | LightGBM | Naive sazonal | Melhor simples | Skill vs. melhor |
 |---|---|---:|---:|---:|---:|---:|
-| Estação | inverno | 4 272 | 272 | 492 | 492 (naive) | +45% |
-| Estação | primavera | 4 400 | 141 | 311 | 311 (naive) | +55% |
-| Estação | verão | 4 416 | 155 | 327 | 327 (naive) | +53% |
-| Estação | outono | 4 368 | 152 | 268 | 268 (naive) | +43% |
-| Tipo de dia | dia útil | 11 800 | 177 | 348 | 348 (naive) | +49% |
-| Tipo de dia | fim de semana | 4 796 | 176 | 303 | 303 (naive) | +42% |
-| Tipo de dia | feriado | 620 | 226 | 676 | 676 (naive) | +67% |
-| Tipo de dia | ponte | 240 | 247 | 440 | 300 (média sem.) | +17% |
-| Temperatura prevista | < 10 °C | 1 834 | 215 | 384 | 384 (naive) | +44% |
-| Temperatura prevista | 10–20 °C | 10 759 | 177 | 334 | 334 (naive) | +47% |
-| Temperatura prevista | 20–28 °C | 4 329 | 164 | 342 | 342 (naive) | +52% |
-| Temperatura prevista | ≥ 28 °C | 534 | 225 | 572 | 572 (naive) | +61% |
-| Dias dos lags | normal | 14 941 | 165 | 304 | 304 (naive) | +46% |
-| Dias dos lags | depois de dia baixo | 1 367 | 290 | 641 | 641 (naive) | +55% |
-| Dias dos lags | o próprio dia é baixo | 1 148 | 241 | 576 | 538 (média sem.) | +55% |
+| Estação | inverno | 4 272 | 264 | 492 | 492 (naive) | +46% |
+| Estação | primavera | 4 400 | 142 | 311 | 311 (naive) | +54% |
+| Estação | verão | 4 416 | 158 | 327 | 327 (naive) | +52% |
+| Estação | outono | 4 368 | 151 | 268 | 268 (naive) | +44% |
+| Tipo de dia | dia útil | 11 800 | 176 | 348 | 348 (naive) | +49% |
+| Tipo de dia | fim de semana | 4 796 | 178 | 303 | 303 (naive) | +41% |
+| Tipo de dia | feriado | 620 | 206 | 676 | 676 (naive) | +70% |
+| Tipo de dia | ponte | 240 | 238 | 440 | 300 (média sem.) | +21% |
+| Temperatura prevista | < 10 °C | 1 834 | 208 | 384 | 384 (naive) | +46% |
+| Temperatura prevista | 10–20 °C | 10 759 | 176 | 334 | 334 (naive) | +47% |
+| Temperatura prevista | 20–28 °C | 4 329 | 165 | 342 | 342 (naive) | +52% |
+| Temperatura prevista | ≥ 28 °C | 534 | 239 | 572 | 572 (naive) | +58% |
+| Dias dos lags | normal | 14 941 | 166 | 304 | 304 (naive) | +46% |
+| Dias dos lags | depois de dia baixo | 1 367 | 287 | 641 | 641 (naive) | +55% |
+| Dias dos lags | o próprio dia é baixo | 1 148 | 211 | 576 | 538 (média sem.) | +61% |
 
 **eolica**
 
@@ -631,12 +631,12 @@ Intervalo de previsão a 80 % (quantis 10 % e 90 %) nas mesmas 52 semanas, menos
 
 | Alvo | Horizonte | Intervalo | Cobertura (nominal 80 %) | Abaixo / acima | Largura média (MW) | Pinball P10 / P90 (MW) |
 |---|---|---|---:|---:|---:|---:|
-| consumo | D | LightGBM (quantis, sem calibrar) | 64.5% | 15.5% / 20.0% | 427 | 44 / 43 |
+| consumo | D | LightGBM (quantis, sem calibrar) | 65.9% | 14.5% / 19.6% | 431 | 43 / 41 |
 | consumo | D | Naive ± erros passados | 87.0% | 6.5% / 6.5% | 1365 | 91 / 90 |
-| consumo | D | **LightGBM calibrado** | 79.5% | 10.5% / 9.9% | 593 | 44 / 40 |
-| consumo | D+1 | LightGBM (quantis, sem calibrar) | 61.9% | 16.7% / 21.5% | 453 | 51 / 50 |
+| consumo | D | **LightGBM calibrado** | 78.9% | 10.9% / 10.2% | 571 | 44 / 40 |
+| consumo | D+1 | LightGBM (quantis, sem calibrar) | 62.9% | 16.5% / 20.6% | 459 | 50 / 48 |
 | consumo | D+1 | Naive ± erros passados | 86.4% | 6.5% / 7.1% | 1346 | 91 / 90 |
-| consumo | D+1 | **LightGBM calibrado** | 79.4% | 10.3% / 10.4% | 670 | 50 / 46 |
+| consumo | D+1 | **LightGBM calibrado** | 78.3% | 11.1% / 10.7% | 650 | 50 / 45 |
 | eolica | D | LightGBM (quantis, sem calibrar) | 81.9% | 9.0% / 9.1% | 982 | 54 / 71 |
 | eolica | D | Naive ± erros passados | 83.2% | 9.2% / 7.6% | 4110 | 276 / 271 |
 | eolica | D | **LightGBM calibrado** | 77.1% | 10.8% / 12.1% | 877 | 53 / 71 |
