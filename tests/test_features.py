@@ -321,3 +321,51 @@ def test_features_dos_lags_so_com_a_opcao(monkeypatch, horario_sintetico):
 
     esperado = calendario.tipo_dia_codigo(pd.Series([l2["dia"] - pd.Timedelta(days=2)]))[0]
     assert l2["tipo_ultimo_dia"] == esperado
+
+
+def test_dias_para_natal():
+    from eletricidade import calendario
+
+    dias = pd.Series(
+        pd.to_datetime(
+            [
+                "2025-12-24",
+                "2025-12-25",
+                "2025-12-31",
+                "2026-01-01",
+                "2026-01-04",
+                "2025-12-15",
+                "2026-01-05",
+                "2025-12-14",
+                "2025-07-01",
+            ]
+        )
+    )
+    assert calendario.dias_para_natal(dias).tolist() == [-1, 0, 6, 7, 10, -10, 99, 99, 99]
+
+
+def test_natal_so_com_a_opcao_e_so_no_consumo(monkeypatch, horario_sintetico):
+    from eletricidade import config, modelos
+
+    grade = features.para_grade_local(horario_sintetico)
+    monkeypatch.setattr(config, "NATAL", "0")
+    sem = features.construir_exemplos(grade, None, "consumo")
+    assert "dias_para_natal" not in sem
+    assert modelos.pesos_treino("consumo", sem) is None
+    monkeypatch.setattr(config, "NATAL", "dias")
+    com = features.construir_exemplos(grade, None, "consumo")
+    assert "dias_para_natal" in com and "dias_para_natal" not in features.construir_exemplos(
+        grade, None, "eolica"
+    )
+    assert modelos.pesos_treino("consumo", com) is None
+    monkeypatch.setattr(config, "NATAL", "peso")
+    t = pd.DataFrame({"dias_para_natal": [-2, -1, 0, 1, 2, 99]})
+    assert modelos.pesos_treino("consumo", t).tolist() == [
+        1,
+        config.PESO_NATAL,
+        config.PESO_NATAL,
+        config.PESO_NATAL,
+        1,
+        1,
+    ]
+    assert modelos.pesos_treino("eolica", t) is None

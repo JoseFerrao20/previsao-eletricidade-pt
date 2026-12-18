@@ -449,6 +449,56 @@ escrever o viés mensal e o viés dia a dia de dezembro e janeiro
 (`backtest_vies_mensal.csv`, `backtest_vies_dez_jan.csv`) e a separar os dias
 "depois de dia baixo" na análise por segmento.
 
+#### Experiência: peso do Natal no treino do consumo
+
+Mesmo depois do passo anterior, o modelo continuava a prever a mais na véspera
+e no dia de Natal (24/12/2025: −639 MW em D; 25/12/2025: −683 MW em D+1). Havia
+duas razões:
+- as features de Natal juntavam dias diferentes: a "véspera" juntava o 24/12,
+  que tem consumo baixo, ao 31/12, que não tem, e o 25/12 é "feriado" como o
+  1/1 e os outros feriados;
+- as 72 horas de 24 a 26/12 são poucas entre milhares de linhas e quase não
+  mexiam nas árvores.
+
+Testaram-se duas variantes (`ELETRICIDADE_NATAL`):
+- `dias`: uma feature nova, `dias_para_natal`, a distância em dias ao 25/12
+  (de −10 a 10, ou seja de 15/12 a 4/1; fora disso, 99);
+- `peso`: a mesma feature, mais peso 5 nas horas de 24, 25 e 26/12 no treino
+  (no modelo central e nos quantis).
+
+O critério foi fixado no *commit* antes da avaliação: mesmo código com
+`ELETRICIDADE_NATAL=0`, `dias` e `peso`, 106 semanas até à semana de
+7/12/2026, consumo em D e D+1. Para passar, uma variante tinha de:
+1. descer o MAE em 24 a 26/12/2025 pelo menos 15 %;
+2. não piorar o período de 15/12/2025 a 4/1/2026;
+3. não piorar o MAE total mais de 0,5 %.
+
+| Consumo | Antes | `dias` | `peso` |
+|---|---:|---:|---:|
+| **24 a 26/12/2025** (144 h) | 534 MW | 493 MW (−7,8 %) | **386 MW (−27,7 %)** |
+| 15/12/2025 a 4/1/2026 | 292 | 277 (−5,2 %) | 267 (−8,8 %) |
+| total, 106 semanas | 180,2 | 180,1 (−0,1 %) | 180,4 (+0,1 %) |
+| viés em 24/12/2025 (D / D+1) | −639 / −736 | −564 / −662 | −392 / −446 |
+| viés em 25/12/2025 (D / D+1) | −427 / −683 | −324 / −635 | −235 / −458 |
+| viés em 31/12/2025 (D / D+1) | −110 / −83 | −116 / −110 | +12 / +21 |
+
+Só a variante `peso` passou os três critérios, por isso é a adotada. A
+feature sozinha ajuda pouco, porque com peso 1 as árvores quase não a usam.
+Com peso, o 24 e o 25/12 continuam a ser previstos a mais, mas cerca de
+40 % menos. A eólica e o solar não mudam, e a cobertura dos intervalos do
+consumo fica igual (78,6 % / 78,4 %, antes 78,7 % / 78,8 %).
+
+Este resultado tem três limites:
+- assenta num único Natal: o histórico começa em 2024, por isso o modelo do
+  Natal de 2024 não tinha nenhum Natal no treino (a feature é constante e os
+  pesos não se aplicam). A pequena diferença que aparece nesse ano
+  (1097 → 1049 MW) é ruído da amostragem de colunas do LightGBM, e dá uma
+  ideia da variação que uma coluna nova provoca por si só;
+- o modelo de produção para o Natal de 2026 treina com dois Natais, o que a
+  avaliação não consegue reproduzir;
+- o 2/1/2026 (ponte do Ano Novo) continua previsto a mais, cerca de −400 MW,
+  porque esta alteração não lhe toca.
+
 #### Experiência sem ganho: prever em fração da potência instalada
 
 Hipótese: a potência solar e eólica cresce, por isso um modelo treinado no

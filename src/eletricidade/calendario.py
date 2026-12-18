@@ -101,6 +101,26 @@ def features_calendario_consumo(dias: pd.Series) -> pd.DataFrame:
     )
 
 
+LIMITE_NATAL = 10  # janela à volta do Natal: 15/12 a 4/1
+FORA_DO_NATAL = 99
+
+
+def dias_para_natal(dias: pd.Series) -> np.ndarray:
+    """Dias desde o 25/12 mais próximo (-10 a 10: 15/12 a 4/1); 99 fora dessa janela.
+
+    Dá a cada dia do período o seu próprio valor: o 24/12 não é o 31/12 (ambos são
+    vésperas, mas só o primeiro tem consumo baixo) e o 25/12 não é o 1/1 nem os
+    outros feriados.
+    """
+    datas = pd.to_datetime(pd.Series(dias)).dt.normalize().reset_index(drop=True)
+    natal_deste_ano = pd.to_datetime(datas.dt.year.astype(str) + "-12-25")
+    natal_anterior = pd.to_datetime((datas.dt.year - 1).astype(str) + "-12-25")
+    depois = (datas - natal_anterior).dt.days.to_numpy()
+    antes = (datas - natal_deste_ano).dt.days.to_numpy()
+    distancia = np.where(np.abs(antes) <= np.abs(depois), antes, depois)
+    return np.where(np.abs(distancia) <= LIMITE_NATAL, distancia, FORA_DO_NATAL).astype(int)
+
+
 # Tipo de dia de um lag (código numérico para o LightGBM).
 UTIL, FIM_DE_SEMANA, FERIADO_OU_PONTE, NATAL = 0, 1, 2, 3
 

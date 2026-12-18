@@ -146,6 +146,12 @@ GRUPO_EXTRA_POR_ALVO = {"eolica": VENTO, "solar": SOL, "consumo": POP}
 CALENDARIO_ALARGADO = os.environ.get("ELETRICIDADE_CALENDARIO_ALARGADO", "1") == "1"
 # Tipo de dia dos lags no consumo (passo 12): ligado; a variável permite desligar para comparar.
 LAGS_CALENDARIO = os.environ.get("ELETRICIDADE_LAGS_CALENDARIO", "1") == "1"
+# Natal no consumo (passo 13): "peso" (adotado) acrescenta a distância em dias ao 25/12 e
+# dá peso PESO_NATAL a 24, 25 e 26/12 no treino; "dias" só a feature; "0" como antes.
+NATAL = os.environ.get("ELETRICIDADE_NATAL", "peso")
+if NATAL not in ("0", "dias", "peso"):
+    raise ValueError(f"ELETRICIDADE_NATAL={NATAL!r}: esperava 0, dias ou peso")
+PESO_NATAL = 5.0
 
 # Horizonte: a previsão emitida à meia-noite local de D cobre D (lead 1) e D+1 (lead 2).
 DIAS_HORIZONTE = 2
