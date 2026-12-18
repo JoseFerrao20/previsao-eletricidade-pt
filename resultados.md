@@ -2,7 +2,7 @@ Backtest semana a semana: 52 semanas de teste, de 2025-12-15 a 2026-12-13; horiz
 
 | Alvo | Modelo | MAE (MW) | MAPE | sMAPE | Skill vs. naive sazonal |
 |------|--------|---------:|-----:|------:|------------------------:|
-| consumo | **LightGBM** | 180 | 2.9% | 2.9% | +48.5% |
+| consumo | **LightGBM** | 178 | 2.8% | 2.8% | +48.8% |
 | consumo | Naive sazonal (7 dias) | 349 | 5.5% | 5.5% | +0.0% |
 | consumo | Média da semana anterior | 464 | 7.6% | 7.4% | -33.1% |
 | consumo | Persistência (D-1) | 555 | 9.0% | 9.0% | -59.2% |
