@@ -1,25 +1,24 @@
-Relatório do monitor (2026-12-30T02:04:08+00:00)
+Relatório do monitor (2026-12-31T06:47:57+00:00)
 
-Emissão: a previsão de 2026-12-30 saiu 2.1 h depois da meia-noite; nas últimas 7 origens, mediana 2.9 h e máximo 3.9 h.
+Emissão: a previsão de 2026-12-31 saiu 6.8 h depois da meia-noite; nas últimas 7 origens, mediana 3.2 h e máximo 6.8 h.
 
-### ✅ consumo (modelo 20261227T1103-8440a39)
-- MAE realizado (7 dias): 259 MW · naive sazonal: 1228 MW · referência do backtest: 168 MW
-- erro face ao naive sazonal: 21 % (no backtest do campeão: 42 %)
-- cobertura realizada do intervalo a 80 % (calibrado, 336 h): 51 %
+### ✅ consumo (modelo 20261230T0235-ead8aaf)
+- MAE realizado (7 dias): 247 MW · naive sazonal: 1109 MW · referência do backtest: 208 MW
+- erro face ao naive sazonal: 22 % (no backtest do campeão: 33 %)
+- cobertura realizada do intervalo a 80 % (calibrado, 336 h): 57 %
 - sem sinais de degradação
-- aviso: meteorologia invulgar para a época: 'populacao__temperature_2m' (PSI 0.59)
+- aviso: meteorologia invulgar para a época: 'populacao__temperature_2m' (PSI 0.55)
 
-### ⚠️ eolica (modelo 20261227T1104-8440a39)
-- MAE realizado (7 dias): 395 MW · naive sazonal: 1728 MW · referência do backtest: 252 MW
-- erro face ao naive sazonal: 23 % (no backtest do campeão: 16 %)
-- cobertura realizada do intervalo a 80 % (calibrado, 336 h): 69 %
-- degradação: MAE 395 MW = 1.57× a referência (252) e o erro passou de 16 % para 23 % do naive sazonal
-
-### ✅ solar (modelo 20261227T1104-8440a39)
-- MAE realizado (7 dias): 95 MW · naive sazonal: 399 MW · referência do backtest: 76 MW
-- erro face ao naive sazonal: 24 % (no backtest do campeão: 35 %)
-- cobertura realizada do intervalo a 80 % (calibrado, 336 h): 73 %
+### ✅ eolica (modelo 20261230T0235-ead8aaf)
+- MAE realizado (7 dias): 360 MW · naive sazonal: 1805 MW · referência do backtest: 272 MW
+- erro face ao naive sazonal: 20 % (no backtest do campeão: 18 %)
+- cobertura realizada do intervalo a 80 % (calibrado, 336 h): 72 %
 - sem sinais de degradação
-- aviso: meteorologia invulgar para a época: 'sol__temperature_2m' (PSI 0.44)
+- aviso: meteorologia invulgar para a época: 'vento__wind_speed_100m' (PSI 0.27)
 
-O retreino foi pedido automaticamente.
+### ✅ solar (modelo 20261230T0235-ead8aaf)
+- MAE realizado (7 dias): 77 MW · naive sazonal: 375 MW · referência do backtest: 75 MW
+- erro face ao naive sazonal: 21 % (no backtest do campeão: 27 %)
+- cobertura realizada do intervalo a 80 % (calibrado, 336 h): 77 %
+- sem sinais de degradação
+- aviso: meteorologia invulgar para a época: 'sol__temperature_2m' (PSI 0.37)
