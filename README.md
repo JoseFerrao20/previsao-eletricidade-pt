@@ -499,6 +499,94 @@ Este resultado tem três limites:
 - o 2/1/2026 (ponte do Ano Novo) continua previsto a mais, cerca de −400 MW,
   porque esta alteração não lhe toca.
 
+**Resultado real no Natal de 2026.** As previsões de 24 a 26/12/2026 foram
+emitidas pelo modelo `20261220T1001-8440a39`, o primeiro treinado com esta
+alteração e com dois Natais. O valor real de cada hora é a persistência da
+emissão do dia seguinte (o consumo do dia anterior, à mesma hora), e os MAE
+batem certo com os do monitor.
+
+| Consumo (D / D+1) | Real (média) | Viés real 2026 | Viés no backtest de 2025, com peso | MAE real | MAE do naive sazonal |
+|---|---:|---:|---:|---:|---:|
+| 24/12 | 5981 MW | −384 / −452 | −392 / −446 | 409 / 476 | 1985 |
+| 25/12 | 5264 MW | −301 / −478 | −235 / −458 | 336 / 489 | 2410 |
+| 26/12 | 5856 MW | −136 / −218 | −1 / −147 | 164 / 253 | 966 |
+
+Em produção, o erro ficou muito perto do que o backtest indicava: 6 a 9 %
+do consumo, contra 4 a 5 vezes mais no naive sazonal. Não há contrafactual,
+porque ninguém correu o modelo antigo em paralelo. Ficaram dois problemas à
+volta do Natal:
+- os dias vizinhos: 22 e 23/12 previstos a mais (−230 a −275 MW) e 28 a
+  30/12 previstos a menos (+120 a +210 MW);
+- os intervalos estreitos de mais: de 22 a 26/12 só 20 a 60 % das horas
+  ficaram dentro do intervalo a 80 %.
+
+O passo seguinte trata destes dois problemas.
+
+#### Experiência: intervalos do consumo nos dias especiais
+
+A calibração dos intervalos é feita por hora do dia, com as 12 semanas
+anteriores, e trata um feriado como qualquer outro dia. Os feriados, as
+pontes e o Natal erram mais do que os dias normais, por isso o intervalo
+fica estreito nesses dias e largo de mais nos restantes.
+
+Com `ELETRICIDADE_CALIBRACAO_ESPECIAIS=1`, os dias especiais do consumo passam
+a ter um deslocamento próprio (`intervalos.py`). São dias especiais os
+feriados nacionais, as pontes e a janela do Natal, de 15/12 a 4/1. São poucos
+para terem um deslocamento por hora, por isso juntam-se todas as horas e
+todas as semanas anteriores. Numa janela de 12 semanas quase não há feriados.
+Os deslocamentos por hora passam a vir só dos dias normais. Enquanto não
+houver pelo menos 200 horas especiais no passado, esses dias usam a hora,
+como antes.
+
+O critério foi fixado no *commit* antes da avaliação: 108 semanas até à
+semana de 21/12/2026, consumo, D e D+1. Para passar, era preciso que:
+1. a cobertura nos dias especiais fosse pelo menos 75 %;
+2. a cobertura nos dias normais ficasse entre 77 % e 83 %;
+3. a cobertura total não descesse.
+
+| Consumo, intervalo calibrado (D / D+1) | Horas | Antes | Depois | Largura antes → depois |
+|---|---:|---:|---:|---:|
+| **dias especiais** | 1632 | 71,9 % / 71,9 % | **88,5 % / 88,4 %** | 766 / 824 → 1164 / 1285 MW |
+| Natal de 2025 (15/12 a 4/1) | 504 | 71,4 % / 73,0 % | 93,5 % / 93,7 % | 762 / 832 → 1210 / 1342 MW |
+| Natal de 2026 (15 a 28/12) | 312 / 336 | 62,8 % / 61,9 % | 84,9 % / 81,0 % | 708 / 759 → 994 / 1096 MW |
+| dias normais | 15838 | 78,9 % / 78,7 % | 77,5 % / 77,6 % | 580 / 656 → 557 / 628 MW |
+| total | — | 78,3 % / 78,1 % | 78,5 % / 78,6 % | — |
+
+Os três critérios passaram e a calibração dos dias especiais fica ligada. A
+previsão central não muda (o MAE é o mesmo). Há dois limites:
+- **Os dias especiais passaram do alvo.** Ficaram com 88 % de cobertura, em
+  vez de 80 %, porque a janela do Natal de 2024 (com erros de mais de 1000 MW,
+  de um modelo sem nenhum Natal no treino) pesa no histórico. O critério não
+  tinha limite superior. Em produção, a tabela vem do backtest de 52 semanas
+  do retreino, que já não inclui o Natal de 2024, por isso o deslocamento
+  deve ser mais estreito. O monitor mede a cobertura realizada; se os dias
+  especiais continuarem muito acima dos 80 %, separar o Natal dos restantes
+  feriados é o passo seguinte.
+- **O Natal de 2024 piorou** (55 % → 47 % em D) porque ainda não havia
+  passado especial suficiente para calibrar. Isto só acontece no arranque
+  do backtest e não se repete em produção.
+
+#### Experiência sem ganho: peso do Natal alargado aos dias vizinhos
+
+O peso do passo 13 (5 vezes, só em 24 a 26/12) não corrige os dias à volta:
+em 2026, o 22 e o 23/12 foram previstos a mais e o 28 a 30/12 a menos. Na
+mesma avaliação, com o critério fixado antes, testou-se o peso em 22/12 a
+2/1 (`janela`) e em 15/12 a 4/1 (`larga`). Para passar, era preciso que o
+MAE de 22/12 a 2/1 descesse pelo menos 5 %, que o MAE de 24 a 26/12 não
+piorasse mais de 5 % e que o MAE total não piorasse mais de 0,5 %.
+
+| Consumo | Peso em 24 a 26/12 (atual) | `janela` | `larga` |
+|---|---:|---:|---:|
+| 22/12 a 2/1 (2025/26 e 2026 até 28/12) | 258 MW | 269 (+4,3 %) | 266 (+3,3 %) |
+| 24 a 26/12 (2025 e 2026) | 383 | 424 (+10,9 %) | 407 (+6,4 %) |
+| total, 108 semanas | 181,5 | 184,4 (+1,6 %) | 184,8 (+1,8 %) |
+| 22 e 23/12 (2025 e 2026) | 246 | 219 | 220 |
+
+As duas variantes falharam os três critérios. Só o 22 e o 23/12 melhoram;
+todo o resto piora, incluindo o MAE total, porque doze dias com peso 5 por
+ano puxam o modelo para o Natal à custa do resto do ano. O código ficou no
+branch `passo14-janela-natal`.
+
 #### Experiência sem ganho: prever em fração da potência instalada
 
 Hipótese: a potência solar e eólica cresce, por isso um modelo treinado no

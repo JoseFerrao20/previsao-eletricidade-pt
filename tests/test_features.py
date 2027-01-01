@@ -369,14 +369,3 @@ def test_natal_so_com_a_opcao_e_so_no_consumo(monkeypatch, horario_sintetico):
         1,
     ]
     assert modelos.pesos_treino("eolica", t) is None
-
-
-def test_peso_na_janela_do_natal(monkeypatch):
-    from eletricidade import config, modelos
-
-    t = pd.DataFrame({"dias_para_natal": [-10, -4, -3, 0, 8, 9, 10, 99]})
-    peso = config.PESO_NATAL
-    monkeypatch.setattr(config, "NATAL", "janela")
-    assert modelos.pesos_treino("consumo", t).tolist() == [1, 1, peso, peso, peso, 1, 1, 1]
-    monkeypatch.setattr(config, "NATAL", "larga")
-    assert modelos.pesos_treino("consumo", t).tolist() == [peso] * 7 + [1]

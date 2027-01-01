@@ -64,12 +64,7 @@ def prever_referencia(exemplos: pd.DataFrame, nome: str) -> np.ndarray:
     return exemplos[REFERENCIAS[nome]].to_numpy(dtype=float)
 
 
-# Dias (distância ao 25/12) com peso PESO_NATAL no treino, por modo de config.NATAL.
-DIAS_COM_PESO_NATAL = {
-    "peso": (-1, 0, 1),  # 24, 25 e 26/12
-    "janela": tuple(range(-3, 9)),  # 22/12 a 2/1
-    "larga": tuple(range(-10, 11)),  # 15/12 a 4/1
-}
+DIAS_COM_PESO_NATAL = (-1, 0, 1)  # 24, 25 e 26/12
 
 
 def pesos_treino(alvo: str, treino: pd.DataFrame) -> np.ndarray | None:
@@ -77,12 +72,10 @@ def pesos_treino(alvo: str, treino: pd.DataFrame) -> np.ndarray | None:
 
     Com ``ELETRICIDADE_NATAL=peso``, as horas de 24, 25 e 26/12 contam PESO_NATAL vezes:
     são 72 horas por ano no meio de milhares e, com peso 1, quase não mexem nas árvores.
-    ``janela`` e ``larga`` alargam o peso aos dias à volta (ver DIAS_COM_PESO_NATAL).
     """
-    dias = DIAS_COM_PESO_NATAL.get(config.NATAL)
-    if alvo != "consumo" or dias is None or "dias_para_natal" not in treino:
+    if alvo != "consumo" or config.NATAL != "peso" or "dias_para_natal" not in treino:
         return None
-    natal = treino["dias_para_natal"].isin(dias).to_numpy()
+    natal = treino["dias_para_natal"].isin(DIAS_COM_PESO_NATAL).to_numpy()
     return np.where(natal, config.PESO_NATAL, 1.0)
 
 

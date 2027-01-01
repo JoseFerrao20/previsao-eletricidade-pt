@@ -148,14 +148,13 @@ CALENDARIO_ALARGADO = os.environ.get("ELETRICIDADE_CALENDARIO_ALARGADO", "1") ==
 LAGS_CALENDARIO = os.environ.get("ELETRICIDADE_LAGS_CALENDARIO", "1") == "1"
 # Natal no consumo (passo 13): "peso" (adotado) acrescenta a distância em dias ao 25/12 e
 # dá peso PESO_NATAL a 24, 25 e 26/12 no treino; "dias" só a feature; "0" como antes.
-# Passo 14, em avaliação: "janela" dá o peso de 22/12 a 2/1 e "larga" de 15/12 a 4/1.
 NATAL = os.environ.get("ELETRICIDADE_NATAL", "peso")
-if NATAL not in ("0", "dias", "peso", "janela", "larga"):
-    raise ValueError(f"ELETRICIDADE_NATAL={NATAL!r}: esperava 0, dias, peso, janela ou larga")
+if NATAL not in ("0", "dias", "peso"):
+    raise ValueError(f"ELETRICIDADE_NATAL={NATAL!r}: esperava 0, dias ou peso")
 PESO_NATAL = 5.0
-# Intervalos do consumo nos dias especiais (passo 14, em avaliação): "1" calibra feriados,
-# pontes e a janela do Natal à parte dos dias normais (ver intervalos.py).
-CALIBRACAO_ESPECIAIS = os.environ.get("ELETRICIDADE_CALIBRACAO_ESPECIAIS", "0") == "1"
+# Intervalos do consumo nos dias especiais (passo 14, adotado): feriados, pontes e a janela
+# do Natal calibrados à parte dos dias normais (ver intervalos.py); "0" desliga para comparar.
+CALIBRACAO_ESPECIAIS = os.environ.get("ELETRICIDADE_CALIBRACAO_ESPECIAIS", "1") == "1"
 
 # Horizonte: a previsão emitida à meia-noite local de D cobre D (lead 1) e D+1 (lead 2).
 DIAS_HORIZONTE = 2

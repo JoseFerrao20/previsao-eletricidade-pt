@@ -17,11 +17,11 @@ on:
         description: Tipo de dia dos lags no consumo (passo 12) - 1 liga, 0 desliga
         default: "1"
       natal:
-        description: Natal no consumo - peso (adotado), janela, larga, dias ou 0
+        description: Natal no consumo (passo 13) - peso (adotado), dias ou 0 (como antes)
         default: peso
       calibracao_especiais:
-        description: Intervalos do consumo nos dias especiais (passo 14) - 1 liga, 0 desliga
-        default: "0"
+        description: Intervalos do consumo nos dias especiais (passo 14) - 1 liga (adotado), 0 desliga
+        default: "1"
       ultima_semana:
         description: Segunda-feira da última semana de teste (vazio = a mais recente)
         default: ""
