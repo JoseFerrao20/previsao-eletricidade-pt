@@ -17,8 +17,11 @@ on:
         description: Tipo de dia dos lags no consumo (passo 12) - 1 liga, 0 desliga
         default: "1"
       natal:
-        description: Natal no consumo (passo 13) - peso (adotado), dias ou 0 (como antes)
+        description: Natal no consumo - peso (adotado), janela, larga, dias ou 0
         default: peso
+      calibracao_especiais:
+        description: Intervalos do consumo nos dias especiais (passo 14) - 1 liga, 0 desliga
+        default: "0"
       ultima_semana:
         description: Segunda-feira da última semana de teste (vazio = a mais recente)
         default: ""
@@ -34,6 +37,7 @@ jobs:
       ELETRICIDADE_REGRA_METEO: ${{ inputs.regra_meteo }}
       ELETRICIDADE_LAGS_CALENDARIO: ${{ inputs.lags_calendario }}
       ELETRICIDADE_NATAL: ${{ inputs.natal }}
+      ELETRICIDADE_CALIBRACAO_ESPECIAIS: ${{ inputs.calibracao_especiais }}
     steps:
       - uses: actions/checkout@v5
       - uses: astral-sh/setup-uv@v7
@@ -67,6 +71,7 @@ jobs:
         run: |
           for f in artefactos/*.md artefactos/backtest_resumo.csv artefactos/backtest_por_lead.csv \
                    artefactos/backtest_segmentos.csv artefactos/backtest_intervalos.csv \
+                   artefactos/backtest_intervalos_tipo_dia.csv \
                    artefactos/backtest_vies_mensal.csv artefactos/backtest_vies_dez_jan.csv; do
             if [ -f "$f" ]; then echo "=== $f"; cat "$f"; fi
           done
