@@ -721,10 +721,10 @@ Intervalo de previsão a 80 % (quantis 10 % e 90 %) nas mesmas 52 semanas, menos
 |---|---|---|---:|---:|---:|---:|
 | consumo | D | LightGBM (quantis, sem calibrar) | 65.6% | 15.1% / 19.3% | 427 | 44 / 42 |
 | consumo | D | Naive ± erros passados | 83.8% | 8.5% / 7.7% | 1287 | 104 / 94 |
-| consumo | D | **LightGBM calibrado** | 78.3% | 11.1% / 10.5% | 566 | 44 / 40 |
+| consumo | D | **LightGBM calibrado** | 78.5% | 11.0% / 10.5% | 576 | 45 / 41 |
 | consumo | D+1 | LightGBM (quantis, sem calibrar) | 62.8% | 16.8% / 20.3% | 455 | 50 / 49 |
 | consumo | D+1 | Naive ± erros passados | 83.2% | 9.1% / 7.8% | 1280 | 106 / 95 |
-| consumo | D+1 | **LightGBM calibrado** | 77.8% | 11.2% / 11.0% | 646 | 51 / 46 |
+| consumo | D+1 | **LightGBM calibrado** | 78.4% | 10.7% / 10.9% | 657 | 51 / 47 |
 | eolica | D | LightGBM (quantis, sem calibrar) | 81.8% | 9.0% / 9.3% | 984 | 54 / 72 |
 | eolica | D | Naive ± erros passados | 83.0% | 9.1% / 8.0% | 4171 | 279 / 281 |
 | eolica | D | **LightGBM calibrado** | 76.9% | 11.0% / 12.1% | 878 | 54 / 71 |
