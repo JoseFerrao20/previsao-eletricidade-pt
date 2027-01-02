@@ -152,6 +152,9 @@ NATAL = os.environ.get("ELETRICIDADE_NATAL", "peso")
 if NATAL not in ("0", "dias", "peso"):
     raise ValueError(f"ELETRICIDADE_NATAL={NATAL!r}: esperava 0, dias ou peso")
 PESO_NATAL = 5.0
+# Intervalos do consumo nos dias especiais (passo 14, adotado): feriados, pontes e a janela
+# do Natal calibrados à parte dos dias normais (ver intervalos.py); "0" desliga para comparar.
+CALIBRACAO_ESPECIAIS = os.environ.get("ELETRICIDADE_CALIBRACAO_ESPECIAIS", "1") == "1"
 
 # Horizonte: a previsão emitida à meia-noite local de D cobre D (lead 1) e D+1 (lead 2).
 DIAS_HORIZONTE = 2

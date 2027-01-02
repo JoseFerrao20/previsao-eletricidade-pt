@@ -138,6 +138,9 @@ def cmd_backtest(args) -> int:
     )
     resumo_int = backtest.resumir_intervalos(previsoes)
     resumo_int.to_csv(config.ARTEFACTOS / "backtest_intervalos.csv", index=False)
+    intervalos.cobertura_por_tipo_dia(previsoes).round(3).to_csv(
+        config.ARTEFACTOS / "backtest_intervalos_tipo_dia.csv", index=False
+    )
     texto_intervalos = (
         f"Intervalo de previsão a 80 % (quantis 10 % e 90 %) nas mesmas {semanas.nunique()} semanas, "
         f"menos as {intervalos.MIN_SEMANAS} primeiras (precisam de erros passados para calibrar). "
