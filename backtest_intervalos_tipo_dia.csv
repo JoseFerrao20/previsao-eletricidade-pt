@@ -1,0 +1,19 @@
+alvo,lead,tipo,n,cobertura,largura
+consumo,1,especial,648,0.719,750.436
+consumo,1,natal 2026,312,0.663,783.687
+consumo,1,normal,7415,0.79,560.729
+consumo,2,especial,672,0.713,825.968
+consumo,2,natal 2026,336,0.699,869.18
+consumo,2,normal,7391,0.79,641.424
+eolica,1,especial,648,0.784,1076.135
+eolica,1,natal 2026,312,0.792,1360.427
+eolica,1,normal,7415,0.768,860.857
+eolica,2,especial,672,0.808,1174.828
+eolica,2,natal 2026,336,0.768,1494.663
+eolica,2,normal,7391,0.764,931.387
+solar,1,especial,648,0.769,308.095
+solar,1,natal 2026,312,0.747,264.891
+solar,1,normal,7415,0.801,376.743
+solar,2,especial,672,0.775,330.906
+solar,2,natal 2026,336,0.771,286.118
+solar,2,normal,7391,0.802,404.681
