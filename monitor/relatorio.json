@@ -1,24 +1,24 @@
 {
-  "gerado_em": "2027-01-01T02:55:27+00:00",
+  "gerado_em": "2027-01-02T01:21:33+00:00",
   "alvos": {
     "consumo": {
       "versao": "20261230T0235-ead8aaf",
       "n_horas": 336,
-      "MAE_realizado": 204.37947384784405,
-      "MAE_naive_sazonal": 878.711011904762,
+      "MAE_realizado": 164.23333659760954,
+      "MAE_naive_sazonal": 595.0546130952381,
       "MAE_referencia": 208.44192616651486,
-      "cobertura_80": 68.15476190476191,
+      "cobertura_80": 76.78571428571429,
       "cobertura_80_horas": 336,
       "cobertura_80_calibrada": true,
-      "racio_naive": 0.23259009057461938,
+      "racio_naive": 0.2759970815843824,
       "racio_naive_referencia": 0.33439869228441116,
       "psi": {
-        "populacao__temperature_2m": 0.517,
-        "populacao__cloud_cover": 0.209,
+        "populacao__temperature_2m": 0.388,
+        "populacao__cloud_cover": 0.147,
         "populacao__shortwave_radiation": 0.005
       },
       "avisos": [
-        "meteorologia invulgar para a época: 'populacao__temperature_2m' (PSI 0.52)"
+        "meteorologia invulgar para a época: 'populacao__temperature_2m' (PSI 0.39)"
       ],
       "sinais": [],
       "retreinar": false
@@ -26,16 +26,16 @@
     "eolica": {
       "versao": "20261230T0235-ead8aaf",
       "n_horas": 336,
-      "MAE_realizado": 293.38803579179313,
-      "MAE_naive_sazonal": 1750.9285714285713,
+      "MAE_realizado": 288.50664924103893,
+      "MAE_naive_sazonal": 1801.3199404761904,
       "MAE_referencia": 272.0047598403106,
-      "cobertura_80": 82.73809523809523,
+      "cobertura_80": 83.03571428571429,
       "cobertura_80_horas": 336,
       "cobertura_80_calibrada": true,
-      "racio_naive": 0.16756139603822887,
+      "racio_naive": 0.16016402347978803,
       "racio_naive_referencia": 0.1753185116753245,
       "psi": {
-        "vento__wind_speed_100m": 0.246
+        "vento__wind_speed_100m": 0.173
       },
       "avisos": [],
       "sinais": [],
@@ -44,21 +44,21 @@
     "solar": {
       "versao": "20261230T0235-ead8aaf",
       "n_horas": 336,
-      "MAE_realizado": 95.64335871390219,
-      "MAE_naive_sazonal": 360.36607142857144,
+      "MAE_realizado": 124.14773250713766,
+      "MAE_naive_sazonal": 363.87589285714284,
       "MAE_referencia": 75.29995662250592,
-      "cobertura_80": 76.78571428571429,
+      "cobertura_80": 75.89285714285714,
       "cobertura_80_horas": 336,
       "cobertura_80_calibrada": true,
-      "racio_naive": 0.26540611421810767,
+      "racio_naive": 0.3411815262954996,
       "racio_naive_referencia": 0.27459407180289414,
       "psi": {
-        "sol__shortwave_radiation": 0.004,
-        "sol__cloud_cover": 0.152,
-        "sol__temperature_2m": 0.328
+        "sol__shortwave_radiation": 0.003,
+        "sol__cloud_cover": 0.151,
+        "sol__temperature_2m": 0.292
       },
       "avisos": [
-        "meteorologia invulgar para a época: 'sol__temperature_2m' (PSI 0.33)"
+        "meteorologia invulgar para a época: 'sol__temperature_2m' (PSI 0.29)"
       ],
       "sinais": [],
       "retreinar": false
@@ -67,9 +67,9 @@
   "alerta": false,
   "retreinar": false,
   "emissao": {
-    "ultima_origem": "2027-01-01",
-    "atraso_ultima_h": 2.9,
-    "atraso_mediano_h": 2.9,
+    "ultima_origem": "2027-01-02",
+    "atraso_ultima_h": 1.4,
+    "atraso_mediano_h": 2.1,
     "atraso_maximo_h": 6.8,
     "origens": 7
   }
